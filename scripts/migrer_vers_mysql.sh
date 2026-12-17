@@ -63,7 +63,7 @@ my <<'EOSQL'
 DROP DATABASE IF EXISTS hotel;
 CREATE DATABASE hotel CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 DROP USER IF EXISTS hotel_api;
-DROP ROLE IF EXISTS role_reception, role_direction, role_menage;
+DROP ROLE IF EXISTS role_reception, role_direction, role_menage, role_public;
 EOSQL
 my hotel < sql/mysql/01_schema.sql
 
@@ -115,8 +115,11 @@ my hotel < sql/mysql/05_roles.sql
 mdp=$(printf '%s' "$HOTEL_API_PASSWORD" | sed -e 's/\\/\\\\/g' -e "s/'/''/g")
 my hotel <<EOSQL
 CREATE USER hotel_api IDENTIFIED BY '$mdp';
--- Pas de rôle par défaut : hotel_api doit faire SET ROLE, comme en PostgreSQL.
-GRANT role_reception, role_direction, role_menage TO hotel_api;
+-- Rôles métier : actifs seulement après SET ROLE, comme en PostgreSQL.
+GRANT role_reception, role_direction, role_menage, role_public TO hotel_api;
+-- role_public est actif dès la connexion (lectures du site public), et
+-- remplacé par le rôle métier lors d'un SET ROLE.
+SET DEFAULT ROLE role_public TO hotel_api;
 EOSQL
 
 echo "6/6 Vérification : PostgreSQL | MySQL"

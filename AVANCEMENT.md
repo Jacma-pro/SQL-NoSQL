@@ -103,7 +103,7 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 |---|---|---|---|
 | Convertir le DDL : `IDENTITY` devient `AUTO_INCREMENT`, plus les types, procédures et triggers | Exigence du module. Fait dans `sql/mysql/` (tables, vues, fonctions, procédures, triggers, rôles) | Dorian | ✅ |
 | Exporter les données et les importer dans MySQL | `scripts/migrer_vers_mysql.sh` : export CSV, `LOAD DATA INFILE`, puis vérification des deux côtés | Dorian | ✅ |
-| Rebrancher l'API sur MySQL | Liste de ce qu'il faut adapter à la fin de `docs/migration-mysql.md` (`RETURNING`, `FILTER`, `generate_series`…) |  | ⬜ |
+| Rebrancher l'API sur MySQL | L'API marche sur les deux bases, au choix avec `SGBD` dans le `.env`. Détails à la fin de `docs/migration-mysql.md` | Dorian | ✅ |
 | Lister les différences rencontrées | Livrable : `docs/migration-mysql.md` | Dorian | ✅ |
 
 ### 8. Documentation et démo
@@ -132,5 +132,5 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 - **Après une modification des fichiers `sql/`**, il faut recréer la base locale : `docker compose down -v` puis `npm run dev`. **Ça efface la base locale.**
 - **Mettre à jour Supabase** : une sauvegarde, puis `./scripts/restaurer_supabase.sh sauvegardes/<fichier>.sql`. Ensuite, attendez quelques secondes avant de vous connecter avec `hotel_api` : le pooler de Supabase garde l'ancien mot de passe en cache un court instant.
-- **Migration vers MySQL** : `docker compose --profile mysql up -d db mysql` puis `./scripts/migrer_vers_mysql.sh`. Il faut `MYSQL_ROOT_PASSWORD` dans le `.env` (voir `.env.example`). Détails dans `docs/migration-mysql.md`.
+- **Migration vers MySQL** : `docker compose --profile mysql up -d db mysql` puis `./scripts/migrer_vers_mysql.sh`. Il faut `MYSQL_ROOT_PASSWORD` dans le `.env` (voir `.env.example`). Pour faire tourner l'API sur MySQL : `SGBD=mysql` dans le `.env`, puis `docker compose --profile mysql up -d --force-recreate api`. Détails dans `docs/migration-mysql.md`.
 - **Ne commitez jamais le `.env`.** Il est dans le `.gitignore` ; seul `.env.example`, avec des valeurs factices, est versionné.

@@ -1,65 +1,57 @@
-// Accès à PostgreSQL.
+// Accès à la base : PostgreSQL ou MySQL, selon la variable SGBD du .env.
 //
-// pg.Pool lit tout seul les variables d'environnement PGHOST, PGPORT,
-// PGDATABASE, PGUSER et PGPASSWORD (fournies par docker-compose.yml) :
-// aucune information de connexion n'est écrite ici.
-import pg from 'pg';
+// Les deux fichiers de bases/ offrent la même interface : les routes ne savent
+// pas quelle base elles utilisent, sauf pour les quelques morceaux de SQL qui
+// s'écrivent différemment (dialecte, ci-dessous).
+import * as postgres from './bases/postgres.js';
+import * as mysql from './bases/mysql.js';
 
-// Par défaut, pg transforme une DATE en objet Date JavaScript (à minuit, heure
-// locale), ce qui peut décaler d'un jour une fois converti en JSON. On garde
-// donc le texte envoyé par PostgreSQL : "2026-12-17".
-pg.types.setTypeParser(pg.types.builtins.DATE, (texte) => texte);
+// Une faute de frappe (« mysq ») arrête l'API au démarrage, au lieu de la
+// lancer sans prévenir sur l'autre base.
+export const SGBD = process.env.SGBD || 'postgres';
+if (!['postgres', 'mysql'].includes(SGBD)) {
+  throw new Error(`SGBD="${SGBD}" inconnu dans le .env : postgres ou mysql attendu`);
+}
+const base = SGBD === 'mysql' ? mysql : postgres;
 
-const pool = new pg.Pool();
-
-// Rôles créés par sql/05_roles.sql. Cette liste fermée est la seule source du
-// nom injecté dans SET ROLE, qui n'accepte pas de paramètre $1.
+// Rôles créés par sql/05_roles.sql (et sql/mysql/05_roles.sql). Cette liste
+// fermée est la seule source du nom injecté dans SET ROLE, qui n'accepte pas
+// de paramètre.
 const ROLES = ['role_reception', 'role_direction', 'role_menage'];
 
 /**
- * Exécute une requête PARAMÉTRÉE et renvoie ses lignes ainsi que la requête
- * elle-même.
+ * Exécute une requête PARAMÉTRÉE et renvoie { rows, nb, sql } :
+ * les lignes, le nombre de lignes lues ou modifiées, et la requête elle-même.
  *
  * @param {string} texte   requête avec des marqueurs $1, $2… (jamais de concaténation)
  * @param {Array}  valeurs valeurs des marqueurs, envoyées séparément au serveur
  */
-export async function query(texte, valeurs = []) {
-  const resultat = await pool.query(texte, valeurs);
-  return { rows: resultat.rows, sql: { texte, valeurs } };
+export function query(texte, valeurs = []) {
+  return base.query(texte, valeurs);
 }
 
 /**
  * Exécute `travail` dans UNE transaction, avec les droits d'un rôle métier.
  * Si une étape échoue, tout est annulé (ROLLBACK) et l'erreur est relancée.
  *
- * SET LOCAL ROLE ne dure que le temps de la transaction : la connexion,
- * partagée par le pool, redevient hotel_api pour la requête suivante.
- *
  *   await avecRole('role_reception', async (q) => {
  *     await q('INSERT …', […]);
  *     await q('UPDATE …', […]);
  *   });
  */
-export async function avecRole(role, travail) {
+export function avecRole(role, travail) {
   if (!ROLES.includes(role)) throw new Error(`Rôle inconnu : ${role}`);
-
-  const client = await pool.connect();
-  let erreurConnexion;
-  try {
-    await client.query('BEGIN');
-    await client.query(`SET LOCAL ROLE ${role}`);
-    const resultat = await travail(async (texte, valeurs = []) => {
-      const { rows } = await client.query(texte, valeurs);
-      return { rows, sql: { texte, valeurs } };
-    });
-    await client.query('COMMIT');
-    return resultat;
-  } catch (err) {
-    // Si même le ROLLBACK échoue, la connexion est inutilisable : release(err)
-    // la retire du pool au lieu de la rendre avec un rôle encore actif.
-    await client.query('ROLLBACK').catch((e) => { erreurConnexion = e; });
-    throw err;
-  } finally {
-    client.release(erreurConnexion);
-  }
+  return base.avecRole(role, travail);
 }
+
+/**
+ * Morceaux de SQL propres à chaque SGBD :
+ * - entier($1), texte($1)  : type d'un paramètre. Nécessaire en PostgreSQL
+ *   quand il apparaît seul (« $1 IS NULL ») : sinon, il ne sait pas son type.
+ * - joursEntre(debut, fin) : nombre de jours entre deux dates
+ * - plusJours(date, n)     : date + n jours
+ * - contient(texte, recherche) : recherche sans casse ni accents
+ * - chambresLibres(debut, fin) : à mettre dans un FROM (colonnes de chambres_libres())
+ * - inserer(q, texte, valeurs, colonneId) : INSERT qui renvoie { id, sql }
+ */
+export const dialecte = base.dialecte;
