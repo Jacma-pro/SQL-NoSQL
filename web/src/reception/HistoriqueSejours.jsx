@@ -30,7 +30,7 @@ export default function HistoriqueSejours({ sejours }) {
 
           <ul className="historique__liste">
             {affiches.map((s) => (
-              <li key={s.reference} className="historique__ligne">
+              <li key={s.id_sejour} className="historique__ligne">
                 <span className="historique__reference">{s.reference}</span>
                 <span className="historique__chambre">
                   <span className="historique__numero">{s.numero} · {s.categorie}</span>

@@ -24,22 +24,19 @@ export function etatVisuel(chambre) {
 
 /**
  * Phrase de détail sous le plan, pour la chambre sélectionnée, par exemple :
- * « 203 · Supérieure avec baignoire · Réservée à Camille Lefèvre · Libre et propre · Check-in à effectuer »
+ * « 203 · Supérieure · Réservée à Camille Lefèvre · Libre et propre · Check-in à effectuer »
  */
 export function detailChambre(chambre, departs) {
-  const morceaux = [
-    chambre.numero,
-    chambre.salleEau ? `${chambre.categorie} avec ${chambre.salleEau}` : chambre.categorie,
-  ];
+  const morceaux = [chambre.numero, chambre.categorie];
   if (chambre.occupant) morceaux.push(`Occupée par ${chambre.occupant}`);
   if (chambre.attendu) morceaux.push(`Réservée à ${chambre.attendu}`);
   morceaux.push(ETATS_VISUELS[etatVisuel(chambre)].libelle);
 
-  // Action attendue de la réception ou du ménage.
-  if (chambre.attendu) morceaux.push('Check-in à effectuer');
-  else if (departs.some((d) => d.numero === chambre.numero)) morceaux.push('Check-out à effectuer');
+  // Action attendue de la réception ou du ménage. Si un départ et une arrivée
+  // tombent le même jour, le check-out vient en premier.
+  if (departs.some((d) => d.numero === chambre.numero)) morceaux.push('Check-out à effectuer');
+  else if (chambre.attendu && chambre.etat === 'propre') morceaux.push('Check-in à effectuer');
   else if (chambre.etat === 'sale') morceaux.push('Ménage à réaliser');
-  else if (chambre.etat === 'maintenance' && chambre.note) morceaux.push(`Intervention : ${chambre.note}`);
 
   return morceaux.join(' · ');
 }

@@ -18,7 +18,7 @@ export default function RecapitulatifReservation({
   depart,
   nuits,
   voyageurs,
-  lienReserver,
+  lienReserver, // absent sur l'écran Réservation, qui a son propre bouton
   lienModifier,
 }) {
   const total = Number(categorie.tarif_nuit) * nuits;
@@ -66,7 +66,7 @@ export default function RecapitulatifReservation({
       <p className="recapitulatif__mention">Taxes comprises · Aucun frais caché</p>
 
       {numeroChambre ? (
-        <Bouton to={lienReserver} pleineLargeur>Réserver</Bouton>
+        lienReserver && <Bouton to={lienReserver} pleineLargeur>Réserver</Bouton>
       ) : (
         <>
           <p className="recapitulatif__complet" role="status">
@@ -78,7 +78,7 @@ export default function RecapitulatifReservation({
 
       <p className="recapitulatif__securite">
         <Icone src={iconeCadenas} taille={15} />
-        Paiement sécurisé et données protégées
+        Paiement à l’hôtel, aucune carte demandée en ligne
       </p>
     </div>
   );

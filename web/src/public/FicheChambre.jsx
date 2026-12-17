@@ -78,7 +78,7 @@ export default function FicheChambre() {
 
   const galerie = GALERIES_CATEGORIES[categorie.id_categorie];
   const photoSeule = PHOTOS_CATEGORIES[categorie.id_categorie];
-  const lienReserver = `/reservation?${criteres}&categorie=${categorie.id_categorie}&chambre=${numeroChambre}`;
+  const lienReserver = `/reservation?${criteres}&categorie=${categorie.id_categorie}`;
 
   return (
     <main className="fiche">

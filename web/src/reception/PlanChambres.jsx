@@ -62,7 +62,7 @@ export default function PlanChambres({ chambres, departs, numeroSelectionne, onS
                   {etat.libelle}
                 </span>
                 <span className="vignette__detail">
-                  {chambre.occupant ?? (chambre.attendu ? `${chambre.attendu} · Arrivée` : chambre.note ?? '—')}
+                  {chambre.occupant ?? (chambre.attendu ? `${chambre.attendu} · Arrivée` : '—')}
                 </span>
               </button>
             );

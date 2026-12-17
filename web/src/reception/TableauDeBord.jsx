@@ -1,42 +1,28 @@
 // Écran « Tableau de bord » de la réception (maquette : Tableau de bord · Réception).
-// Données : fictives pour l'instant (donneesFictives.js), voir l'en-tête de ce fichier.
-import { useEffect, useState } from 'react';
+// Données : GET /api/reception/hotels/:id/tableau-de-bord.
+import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { useApi } from '../api.js';
 import Badge from '../composants/Badge.jsx';
 import { dateIso, formaterDate } from '../format.js';
-import { chargerTableauDeBord } from './donneesFictives.js';
 import { etatVisuel } from './etatsChambres.js';
+import Indicateur from './Indicateur.jsx';
 import PlanChambres from './PlanChambres.jsx';
 import PanneauMouvements from './PanneauMouvements.jsx';
 
-// Carte d'indicateur : libellé, grande valeur, détail.
-function Indicateur({ libelle, valeur, detail }) {
-  return (
-    <div className="indicateur">
-      <p className="indicateur__libelle">{libelle}</p>
-      <p className="indicateur__valeur">{valeur}</p>
-      <p className="indicateur__detail">{detail}</p>
-    </div>
-  );
-}
-
 export default function TableauDeBord() {
   const { hotel } = useOutletContext();
-  const [donnees, setDonnees] = useState(null);
+  const { donnees, erreur, recharger } = useApi(`/api/reception/hotels/${hotel.id_hotel}/tableau-de-bord`);
   const [numeroSelectionne, setNumeroSelectionne] = useState(null);
 
-  useEffect(() => {
-    setDonnees(null);
-    chargerTableauDeBord(hotel.id_hotel).then((d) => {
-      setDonnees(d);
-      // Par défaut, on sélectionne la chambre de la première arrivée du jour.
-      setNumeroSelectionne(d.arrivees[0]?.numero ?? null);
-    });
-  }, [hotel.id_hotel]);
-
+  if (erreur) return <main className="reception__contenu"><p className="message-erreur" role="alert">{erreur}</p></main>;
   if (!donnees) return <main className="reception__contenu">Chargement…</main>;
 
   const { chambres, arrivees, departs } = donnees;
+  // Par défaut (ou après un changement d'hôtel) : la chambre de la première arrivée.
+  const selection = chambres.some((c) => c.numero === numeroSelectionne)
+    ? numeroSelectionne
+    : arrivees[0]?.numero ?? null;
 
   // --- Indicateurs du jour, calculés à partir des chambres -------------------
   const occupees = chambres.filter((c) => etatVisuel(c) === 'occupee').length;
@@ -86,13 +72,13 @@ export default function TableauDeBord() {
       <PlanChambres
         chambres={chambres}
         departs={departs}
-        numeroSelectionne={numeroSelectionne}
+        numeroSelectionne={selection}
         onSelectionner={setNumeroSelectionne}
       />
 
       <div className="mouvements-du-jour">
-        <PanneauMouvements type="arrivee" mouvements={arrivees} />
-        <PanneauMouvements type="depart" mouvements={departs} />
+        <PanneauMouvements type="arrivee" mouvements={arrivees} onChange={recharger} />
+        <PanneauMouvements type="depart" mouvements={departs} onChange={recharger} />
       </div>
     </main>
   );

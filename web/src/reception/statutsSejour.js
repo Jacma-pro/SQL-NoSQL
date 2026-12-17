@@ -6,7 +6,3 @@ export const STATUTS_SEJOUR = {
   termine: { libelle: 'Terminé', badge: 'succes' },
   annule: { libelle: 'Annulé', badge: 'neutre' },
 };
-
-// Infobulle des actions qui attendent les objets SQL de la phase 3.
-export const ACTION_PHASE_3 =
-  'Disponible avec les procédures SQL check_in / check_out (phase 3)';
