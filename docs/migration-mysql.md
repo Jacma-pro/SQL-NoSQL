@@ -66,6 +66,26 @@ Testé : mêmes données des deux côtés, et mêmes résultats pour `montant_se
 | **Un `CALL` est une transaction** : une erreur annule tout | **Autocommit** : chaque instruction est validée tout de suite. La procédure ouvre donc sa transaction (`START TRANSACTION`), et un `EXIT HANDLER` fait `ROLLBACK` puis `RESIGNAL`. Testé : un `check_out` qui échoue à la dernière étape ne laisse aucune trace. |
 | — | ⚠️ `START TRANSACTION` **valide** d'abord toute transaction déjà ouverte : ces procédures ne doivent pas être appelées au milieu d'une transaction de l'appelant. |
 
+### Accès simultanés (isolation des transactions)
+
+| PostgreSQL | MySQL |
+|---|---|
+| `READ COMMITTED` par défaut : chaque requête voit les dernières données validées. | `REPEATABLE READ` par défaut : la transaction garde une « photo » des données, prise à sa **première lecture**. |
+
+C'est le piège qui a donné des **doubles réservations** sous MySQL (trouvé par Grégory en relisant la PR #13). Une réservation lit d'abord les chambres libres, ce qui prend la photo. Ensuite, le trigger verrouille la chambre (`FOR UPDATE`) et attend que l'autre réservation soit validée. Mais sa lecture suivante, sur `sejour`, se fait encore dans l'ancienne photo : elle ne voit pas la réservation qui vient d'être validée, et laisse passer le doublon.
+
+**Correction** : `verifier_sejour()` lit les séjours avec `FOR SHARE`. Une lecture verrouillante lit toujours les dernières données validées. La règle reste ainsi garantie par la base, quel que soit le programme qui s'y connecte. `check_in` utilise la même lecture.
+
+Test : 150 réservations de la même chambre, envoyées par groupes de 10 simultanées, pour 30 créneaux.
+
+| | Acceptées | Doublons |
+|---|---|---|
+| MySQL sans `FOR SHARE` | 34 (un autre essai de Grégory : 142) | 4 (281 dans son essai) |
+| MySQL avec `FOR SHARE` (3 essais) | 30 | 0 |
+| PostgreSQL (3 essais) | 30 | 0 |
+
+À retenir : le même code SQL peut être juste dans un SGBD et faux dans l'autre, à cause d'un réglage par défaut. Pour une règle qui protège contre les accès simultanés, il faut lire avec un verrou.
+
 ### Triggers
 
 | PostgreSQL | MySQL |

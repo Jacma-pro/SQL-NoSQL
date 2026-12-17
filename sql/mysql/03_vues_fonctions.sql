@@ -289,10 +289,13 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
   END IF;
 
+  -- FOR SHARE : lire les dernières données validées, pas la « photo » de la
+  -- transaction (REPEATABLE READ, cf. verifier_sejour dans 04_triggers.sql).
   SELECT id_sejour INTO v_occupant
     FROM sejour
    WHERE numero_chambre = v_numero AND statut = 'en_cours'
-   LIMIT 1;
+   LIMIT 1
+     FOR SHARE;
   IF v_occupant IS NOT NULL THEN
     SET v_msg = CONCAT('Check-in impossible : la chambre ', v_numero,
                        ' est encore occupée (séjour ', v_occupant, '), faites d''abord son check-out');

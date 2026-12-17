@@ -62,7 +62,7 @@ export const dialecte = {
     `position(${sansAccents(`${recherche}::text`)} IN ${sansAccents(texte)}) > 0`,
   chambresLibres: (debut, fin) => `chambres_libres(${debut}, ${fin})`,
   async inserer(q, texte, valeurs, colonneId) {
-    const { rows } = await q(`${texte} RETURNING ${colonneId}`, valeurs);
-    return rows[0][colonneId];
+    const { rows, sql } = await q(`${texte} RETURNING ${colonneId}`, valeurs);
+    return { id: rows[0][colonneId], sql };
   },
 };

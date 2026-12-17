@@ -18,13 +18,14 @@ export async function refuserArriveePassee(q, arrivee) {
   if (rows[0].passee) throw new ErreurApi(400, "La date d'arrivée est déjà passée");
 }
 
-export function creerClient(q, { nom, prenom, email, telephone }) {
-  return dialecte.inserer(
+export async function creerClient(q, { nom, prenom, email, telephone }) {
+  const { id } = await dialecte.inserer(
     q,
     'INSERT INTO client (nom, prenom, email, telephone) VALUES ($1, $2, $3, $4)',
     [nom, prenom, email, telephone],
     'id_client'
   );
+  return id;
 }
 
 /**
@@ -51,7 +52,7 @@ export async function creerSejour(q, { idHotel, numero = null, idCategorie = nul
       ? `La chambre ${numero} n'est pas disponible sur ces dates`
       : "Aucune chambre de cette catégorie n'est libre sur ces dates");
   }
-  const idSejour = await dialecte.inserer(
+  const { id: idSejour } = await dialecte.inserer(
     q,
     'INSERT INTO sejour (id_client, numero_chambre, date_debut, date_fin) VALUES ($1, $2, $3, $4)',
     [idClient, libre.rows[0].numero, arrivee, depart],

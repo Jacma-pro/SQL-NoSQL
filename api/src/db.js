@@ -6,7 +6,12 @@
 import * as postgres from './bases/postgres.js';
 import * as mysql from './bases/mysql.js';
 
-export const SGBD = process.env.SGBD === 'mysql' ? 'mysql' : 'postgres';
+// Une faute de frappe (« mysq ») arrête l'API au démarrage, au lieu de la
+// lancer sans prévenir sur l'autre base.
+export const SGBD = process.env.SGBD || 'postgres';
+if (!['postgres', 'mysql'].includes(SGBD)) {
+  throw new Error(`SGBD="${SGBD}" inconnu dans le .env : postgres ou mysql attendu`);
+}
 const base = SGBD === 'mysql' ? mysql : postgres;
 
 // Rôles créés par sql/05_roles.sql (et sql/mysql/05_roles.sql). Cette liste
@@ -47,6 +52,6 @@ export function avecRole(role, travail) {
  * - plusJours(date, n)     : date + n jours
  * - contient(texte, recherche) : recherche sans casse ni accents
  * - chambresLibres(debut, fin) : à mettre dans un FROM (colonnes de chambres_libres())
- * - inserer(q, texte, valeurs, colonneId) : INSERT qui renvoie l'id créé
+ * - inserer(q, texte, valeurs, colonneId) : INSERT qui renvoie { id, sql }
  */
 export const dialecte = base.dialecte;

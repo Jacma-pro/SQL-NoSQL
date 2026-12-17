@@ -102,6 +102,7 @@ export const dialecte = {
      WHERE chambre_est_libre(c.numero, ${debut}, ${fin}))`,
   // Pas de RETURNING : l'identifiant créé est dans le compte rendu de l'INSERT.
   async inserer(q, texte, valeurs) {
-    return (await q(texte, valeurs)).id;
+    const { id, sql } = await q(texte, valeurs);
+    return { id, sql };
   },
 };

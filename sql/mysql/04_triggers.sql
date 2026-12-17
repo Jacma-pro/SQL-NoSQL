@@ -62,7 +62,15 @@ BEGIN
                        THEN CURRENT_DATE + INTERVAL 1 DAY
                        ELSE s.date_fin
                      END
-     LIMIT 1;
+     LIMIT 1
+     -- PG -> MySQL : FOR SHARE est indispensable ici. MySQL est en
+     -- REPEATABLE READ : une lecture ordinaire lit la « photo » prise à la
+     -- première lecture de la transaction (la recherche d'une chambre libre),
+     -- AVANT l'attente sur le verrou ci-dessus. Elle ne verrait donc pas la
+     -- réservation que l'autre transaction vient de valider. Une lecture
+     -- verrouillante lit, elle, les dernières données validées.
+     -- PostgreSQL est en READ COMMITTED : chaque requête voit les données à jour.
+       FOR SHARE;
 
     IF v_autre IS NOT NULL THEN
       SET v_msg = CONCAT('La chambre ', p_numero, ' est déjà réservée sur cette période (séjour ', v_autre, ')');

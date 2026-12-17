@@ -283,7 +283,7 @@ router.post('/sejours/:id/paiements', async (req, res) => {
       'id_paiement'
     );
   });
-  res.status(201).json({ data: { id_paiement: reponse } });
+  res.status(201).json({ data: { id_paiement: reponse.id }, sql: reponse.sql });
 });
 
 // POST …/consommations : { id_prestation, quantite }
