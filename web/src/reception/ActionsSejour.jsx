@@ -14,7 +14,8 @@ import DossierSejour from './DossierSejour.jsx';
 export default function ActionsSejour({ sejour, onChange }) {
   const { notifier } = useOutletContext();
   const [envoi, setEnvoi] = useState(false);
-  const [dossierOuvert, setDossierOuvert] = useState(false);
+  // null = fermé ; 'consultation', ou 'depart' s'il faut encaisser avant le check-out.
+  const [dossier, setDossier] = useState(null);
 
   async function executer(action, succes) {
     setEnvoi(true);
@@ -30,24 +31,36 @@ export default function ActionsSejour({ sejour, onChange }) {
   }
 
   async function checkOut() {
-    // On relit le reste à payer : celui de la liste peut être dépassé (paiement
+    // On relit le séjour : celui de la liste peut être dépassé (paiement
     // encaissé à l'instant, ou depuis un autre poste).
+    let aJour;
     setEnvoi(true);
     try {
-      const { reste } = await appelerApi(`/api/reception/sejours/${sejour.id_sejour}`);
-      if (reste > 0) {
-        // On ouvre le dossier pour encaisser, au lieu d'un simple refus.
-        notifier('erreur', `Il reste ${formaterPrix(reste)} à encaisser avant le check-out.`);
-        setDossierOuvert(true);
-        return;
-      }
+      aJour = await appelerApi(`/api/reception/sejours/${sejour.id_sejour}`);
     } catch (e) {
       notifier('erreur', e.message);
       return;
     } finally {
       setEnvoi(false);
     }
-    await executer('check-out', `Check-out de ${sejour.client} effectué. Ménage demandé pour la ${sejour.numero}.`);
+
+    // Départ anticipé : seules les nuits passées sont dues (reste_au_depart).
+    const { nuits_en_moins: nuitsEnMoins, reste_au_depart: reste } = aJour;
+    if (reste > 0) {
+      // On ouvre le dossier pour encaisser, au lieu d'un simple refus.
+      notifier('erreur', `Il reste ${formaterPrix(reste)} à encaisser avant le check-out.`);
+      setDossier('depart');
+      return;
+    }
+    const tropPercu = reste < 0 ? ` Trop-perçu à rembourser : ${formaterPrix(-reste)}.` : '';
+    if (nuitsEnMoins > 0) {
+      const nuits = `${nuitsEnMoins} nuit${nuitsEnMoins > 1 ? 's' : ''}`;
+      if (!window.confirm(`Départ anticipé de ${sejour.client} : ${nuits} en moins, le séjour s'arrête aujourd'hui.${tropPercu} Confirmer ?`)) return;
+    }
+    await executer(
+      'check-out',
+      `Check-out de ${sejour.client} effectué. Ménage demandé pour la ${sejour.numero}.${tropPercu}`
+    );
   }
 
   function annuler() {
@@ -70,13 +83,18 @@ export default function ActionsSejour({ sejour, onChange }) {
       {sejour.statut === 'en_cours' && (
         <Bouton petit variante="secondaire" disabled={envoi} onClick={checkOut}>Check-out</Bouton>
       )}
-      <button type="button" className="lien-discret" onClick={() => setDossierOuvert(true)}>Dossier</button>
+      <button type="button" className="lien-discret" onClick={() => setDossier('consultation')}>Dossier</button>
       {sejour.statut === 'reserve' && (
         <button type="button" className="lien-danger" disabled={envoi} onClick={annuler}>Annuler</button>
       )}
 
-      {dossierOuvert && (
-        <DossierSejour idSejour={sejour.id_sejour} onFermer={() => setDossierOuvert(false)} onChange={onChange} />
+      {dossier && (
+        <DossierSejour
+          idSejour={sejour.id_sejour}
+          pourDepart={dossier === 'depart'}
+          onFermer={() => setDossier(null)}
+          onChange={onChange}
+        />
       )}
     </div>
   );
