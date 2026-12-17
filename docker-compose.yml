@@ -105,7 +105,13 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: root # super-utilisateur : sert UNIQUEMENT à l'initialisation
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?à définir dans .env}
+      MONGO_INITDB_DATABASE: hotel # base dans laquelle tournent les scripts d'init
+      HOTEL_API_PASSWORD: ${HOTEL_API_PASSWORD:?à définir dans .env} # lu par 10_user_api.js
     volumes:
+      # Exécuté UNIQUEMENT au premier démarrage (quand le volume mongodata est vide).
+      # Pour rejouer sans toucher à Postgres :
+      #   docker compose rm -sf mongo && docker volume rm hotel_mongodata
+      - ./docker/mongo/10_user_api.js:/docker-entrypoint-initdb.d/10_user_api.js:ro
       - mongodata:/data/db
     ports:
       - "127.0.0.1:27018:27017" # 27018 côté machine pour ne pas gêner un MongoDB déjà installé
