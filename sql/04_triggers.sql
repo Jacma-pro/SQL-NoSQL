@@ -40,13 +40,23 @@ SET search_path = public
 AS $$
 DECLARE
   v_autre INT;
+  v_etat  chambre.etat%TYPE;
 BEGIN
   -- Un séjour annulé libère la chambre : rien à vérifier.
   IF NEW.statut = 'annule' THEN
     RETURN NEW;
   END IF;
 
-  PERFORM 1 FROM chambre WHERE numero = NEW.numero_chambre FOR UPDATE;
+  SELECT etat INTO v_etat FROM chambre WHERE numero = NEW.numero_chambre FOR UPDATE;
+
+  -- Chambre en maintenance : on ne peut pas y créer de réservation, ni y
+  -- déplacer un séjour. Seulement à l'INSERT ou au changement de chambre :
+  -- un client déjà dans une chambre qui passe en maintenance doit pouvoir
+  -- faire son check-out, et un séjour à venir pouvoir être annulé.
+  IF v_etat = 'maintenance'
+     AND (TG_OP = 'INSERT' OR NEW.numero_chambre <> OLD.numero_chambre) THEN
+    RAISE EXCEPTION 'La chambre % est en maintenance', NEW.numero_chambre;
+  END IF;
 
   SELECT s.id_sejour INTO v_autre
     FROM sejour s
@@ -82,14 +92,20 @@ EXECUTE FUNCTION trg_sejour_chevauchement();
 
 
 -- -----------------------------------------------------------------------------
--- 2. Chambre remise à « propre » quand le ménage est terminé
+-- 2. État de la chambre quand une intervention est terminée
 -- -----------------------------------------------------------------------------
--- Quand une femme de chambre valide son intervention sur l'appli mobile
--- (statut 'a_faire' -> 'terminee'), la chambre redevient 'propre'.
+-- Quand un employé valide son intervention sur l'appli mobile
+-- (statut 'a_faire' -> 'terminee'), l'état de la chambre suit :
 --
--- Même règle pour la maintenance, à une condition : qu'il ne reste plus
--- aucune intervention à faire sur la chambre. Ainsi une chambre en travaux
--- avec un ménage encore prévu ne repasse pas « propre » trop tôt.
+--   | Intervention terminée | Chambre avant | Chambre après                       |
+--   |-----------------------|---------------|-------------------------------------|
+--   | ménage                | sale          | propre                              |
+--   | ménage                | maintenance   | inchangée : les travaux continuent  |
+--   | maintenance           | maintenance   | sale si un ménage reste à faire,    |
+--   |                       |               | propre sinon                        |
+--
+-- Une transition n'a lieu que s'il ne reste plus d'intervention du MÊME type
+-- à faire sur la chambre (deux ménages prévus : il faut finir les deux).
 
 CREATE FUNCTION trg_intervention_terminee()
 RETURNS TRIGGER
@@ -98,13 +114,34 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF NOT EXISTS (
+  -- Encore une intervention du même type à faire : on ne touche à rien.
+  IF EXISTS (
        SELECT 1
          FROM intervention
         WHERE numero_chambre = NEW.numero_chambre
+          AND type = NEW.type
           AND statut = 'a_faire'
      ) THEN
-    UPDATE chambre SET etat = 'propre' WHERE numero = NEW.numero_chambre;
+    RETURN NULL;
+  END IF;
+
+  IF NEW.type = 'menage' THEN
+    -- Seule une chambre sale redevient propre. Une chambre en maintenance
+    -- le reste : c'est la fin de la maintenance qui la libère.
+    UPDATE chambre SET etat = 'propre'
+     WHERE numero = NEW.numero_chambre AND etat = 'sale';
+  ELSE
+    -- Fin des travaux : la chambre doit encore être nettoyée si un ménage
+    -- est prévu.
+    UPDATE chambre
+       SET etat = CASE
+                    WHEN EXISTS (SELECT 1 FROM intervention
+                                  WHERE numero_chambre = NEW.numero_chambre
+                                    AND type = 'menage' AND statut = 'a_faire')
+                    THEN 'sale'
+                    ELSE 'propre'
+                  END
+     WHERE numero = NEW.numero_chambre AND etat = 'maintenance';
   END IF;
 
   RETURN NULL; -- valeur ignorée pour un trigger AFTER
