@@ -1,0 +1,121 @@
+# Avancement du projet « Hôtel »
+
+Mis à jour le **17/12/2026**. Le plan complet est dans [`projet.md`](projet.md) ; ce fichier dit seulement **où on en est** et **qui fait quoi**.
+
+## Comment s'en servir
+
+1. **Avant de commencer une tâche**, mettez votre prénom dans la colonne « Qui » et passez-la en 🟡, dans une PR ou un commit sur `main`. Comme ça, personne ne la commence en double.
+2. **Une tâche = une branche = une PR.** On ne pousse pas directement sur `main`.
+3. **Faites `git pull` avant de coder**, surtout après avoir fusionné une PR sur GitHub.
+4. **Une fois la PR fusionnée**, passez la tâche en ✅ ici.
+
+✅ fait · 🟡 en cours · ⬜ à faire · ❓ à décider
+
+## Échéances
+
+| Date | Séance | Objectif |
+|---|---|---|
+| 18/12 | en autonomie | MongoDB, application mobile minimale, sécurité |
+| **27/01** | **dernière séance, évaluation individuelle** | migration MySQL, documentation, démo |
+
+L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les parties, pas seulement les siennes.
+
+---
+
+## Ce qui est fait
+
+| Partie | Contenu | Où |
+|---|---|---|
+| Modélisation | MCD et MLD | FigJam « SQL » |
+| Tables et contraintes | 10 tables, clés, `CHECK`, `UNIQUE`, index | `sql/01_schema.sql` |
+| Données de test | seed avec des dates relatives, qui reste valable quel que soit le jour | `sql/02_seed.sql` |
+| Vues et fonctions | `v_facture_sejour`, `v_chambres_disponibles`, `v_occupation_du_jour`, `v_ca_par_categorie`, `montant_sejour()`, `chambres_libres()` | `sql/03_vues_fonctions.sql` |
+| Procédures (transactions) | `check_in()` et `check_out()`, y compris départ anticipé et départ en retard | `sql/03_vues_fonctions.sql` |
+| Triggers | refus des réservations qui se chevauchent, chambre remise « propre » après une intervention | `sql/04_triggers.sql` |
+| Rôles | `role_reception`, `role_direction`, `role_menage` (droits par table et par colonne) | `sql/05_roles.sql` |
+| Environnement | Docker Compose : PostgreSQL 16, API, front | `docker-compose.yml` |
+| API | routes réception, direction, ménage, réservation publique ; chaque route dans une transaction avec `SET LOCAL ROLE` ; requêtes paramétrées | `api/` |
+| Front | site public, réception (tableau de bord, réserver, séjours, dossier, clients), direction | `web/` |
+| Sauvegarde | `pg_dump` vers `sauvegardes/` | `scripts/sauvegarder.sh` |
+| Restauration et mise en ligne | restauration sur Supabase, rôles recréés, accès public (`anon`) fermé, vérification du nombre de lignes | `scripts/restaurer_supabase.sh`, projet Supabase `hotel-sql` |
+
+---
+
+## Ce qui reste à faire
+
+### 1. Sécurité
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Rôle pour le site public, et retrait du `GRANT SELECT ON ALL TABLES` provisoire de `hotel_api` | Les routes publiques (`hotels.js`, `categories.js`, `prestations.js`) se connectent en `hotel_api`, qui peut tout lire, y compris les salaires et le chiffre d'affaires | | ⬜ |
+| Choisir le profil au lancement de l'appli (réception, direction ou ménage) | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API | | ⬜ |
+| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (page 13 du PDF) | | ⬜ |
+| Passer la liste OWASP de base (XSS, validation des entrées, `.env`) | Notion du cours (page 4) | | ⬜ |
+
+### 2. SQL
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | | ⬜ |
+| Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12) | | ⬜ |
+| Vérifier que toutes les notions du PDF sont visibles quelque part : `UNION`, `CROSS JOIN`, tables temporaires, insertion en masse (CSV), `TRUNCATE` | Ce sont des points listés pages 10 à 12 | | ⬜ |
+| Remboursement quand un client a trop payé (`reste_a_payer` négatif après un départ anticipé) | Facultatif | | ⬜ |
+
+### 3. Sauvegarde
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Une page `docs/sauvegarde.md` : quoi, quand, combien de temps on garde, où (règle 3-2-1), comment on teste la restauration | Le prof veut qu'on **sache** expliquer une politique de sauvegarde ; l'automatisation n'est pas obligatoire | | ⬜ |
+| Script de restauration en local, pas seulement vers Supabase | Pour montrer une restauration à l'oral sans Internet | | ⬜ |
+
+### 4. NoSQL (MongoDB)
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Base MongoDB (Atlas gratuit ou conteneur Docker) | Partie NoSQL du module | | ⬜ |
+| Collection `avis` (note, commentaire, tags, photos), avec route API et écran | Données à schéma libre | | ⬜ |
+| Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | | | ⬜ |
+| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable | | ⬜ |
+
+### 5. Application mobile (ménage)
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Appli Expo : liste des interventions et bouton « Chambre propre » | Les routes `/api/menage` existent déjà | | ⬜ |
+| Signaler un incident sur une chambre, stocké dans MongoDB | | | ⬜ |
+
+### 6. Migration vers MySQL
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Convertir le DDL : `IDENTITY` devient `AUTO_INCREMENT`, plus les types, procédures et triggers | Exigence du module : utiliser un SGBDR puis migrer vers un autre | | ⬜ |
+| Exporter les données et les importer dans MySQL | | | ⬜ |
+| Rebrancher l'API sur MySQL | | | ⬜ |
+| Lister les différences rencontrées | Livrable | | ⬜ |
+
+### 7. Documentation et démo
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Dossier `docs/` : MCD, MLD, captures, comparatifs | Livrable | | ⬜ |
+| `README.md` : comment lancer le projet | | | ⬜ |
+| Scénario de démo pour le 27/01 : quoi montrer, dans quel ordre | | | ⬜ |
+| Chacun relit et sait expliquer les parties de l'autre | Évaluation individuelle | les deux | ⬜ |
+
+---
+
+## À décider ou à demander au prof
+
+| Question | État |
+|---|---|
+| Qu'est-ce que le « Grand Projet Applicatif » ? Le sujet de l'hôtel convient-il ? | ❓ |
+| Docker vers Supabase (PostgreSQL vers PostgreSQL) compte-t-il comme migration, ou faut-il bien MySQL ? | ❓ Par sécurité, on prévoit MySQL |
+| On remet le panneau « SQL exécuté » dans le front ? L'API renvoie toujours la requête (`sql`) dans chaque réponse | ❓ |
+
+---
+
+## Bon à savoir
+
+- **Après une modification des fichiers `sql/`**, il faut recréer la base locale : `docker compose down -v` puis `npm run dev`. **Ça efface la base locale.**
+- **Mettre à jour Supabase** : une sauvegarde, puis `./scripts/restaurer_supabase.sh sauvegardes/<fichier>.sql`. Ensuite, attendez quelques secondes avant de vous connecter avec `hotel_api` : le pooler de Supabase garde l'ancien mot de passe en cache un court instant.
+- **Ne commitez jamais le `.env`.** Il est dans le `.gitignore` ; seul `.env.example`, avec des valeurs factices, est versionné.
