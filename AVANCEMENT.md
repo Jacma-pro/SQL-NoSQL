@@ -36,7 +36,7 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Environnement | Docker Compose : PostgreSQL 16, API, front | `docker-compose.yml` |
 | API | routes réception, direction, ménage, réservation publique ; chaque route dans une transaction avec `SET LOCAL ROLE`, sauf les lectures du site public (cf. Sécurité) ; requêtes paramétrées | `api/` |
 | Front | site public, réception (tableau de bord, réserver, séjours, dossier, clients), direction | `web/` |
-| Sauvegarde | `pg_dump` vers `sauvegardes/` | `scripts/sauvegarder.sh` |
+| Sauvegarde | `pg_dump` vers `sauvegardes/`, restauration testée en local | `scripts/sauvegarder.sh`, `scripts/restaurer_local.sh`, `docs/sauvegarde.md` |
 | Restauration et mise en ligne | restauration sur Supabase, rôles recréés, accès public (`anon`) fermé, vérification du nombre de lignes | `scripts/restaurer_supabase.sh`, projet Supabase `hotel-sql` |
 
 ---
@@ -78,8 +78,8 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Une page `docs/sauvegarde.md` : quoi, quand, combien de temps on garde, où (règle 3-2-1), comment on teste la restauration | Le prof veut qu'on **sache** expliquer une politique de sauvegarde ; l'automatisation n'est pas obligatoire | | ⬜ |
-| Script de restauration en local, pas seulement vers Supabase | Pour montrer une restauration à l'oral sans Internet | | ⬜ |
+| Une page `docs/sauvegarde.md` : quoi, quand, combien de temps on garde, où (règle 3-2-1), comment on teste la restauration | Fait : `docs/sauvegarde.md`. Rotation des 10 dernières sauvegardes | Dorian | ✅ |
+| Script de restauration en local, pas seulement vers Supabase | `scripts/restaurer_local.sh` : test de restauration dans une base à part, ou `--remplacer` | Dorian | ✅ |
 
 ### 5. NoSQL (MongoDB)
 
