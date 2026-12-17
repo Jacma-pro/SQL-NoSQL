@@ -11,3 +11,6 @@ node_modules/
 
 # Résultat de `vite build`
 dist/
+
+# Sauvegardes générées par scripts/sauvegarder.sh
+sauvegardes/
