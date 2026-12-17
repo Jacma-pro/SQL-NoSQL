@@ -67,3 +67,32 @@ Ou avec MongoDB Compass : `mongodb://root:MOT_DE_PASSE@127.0.0.1:27018/?authSour
 | Chercher dans une liste | table en plus et jointure | `db.avis.find({ tags: "calme" })` |
 | Champ absent | `IS NULL` | `db.avis.find({ tags: { $exists: false } })` |
 | Moyenne par hôtel | `GROUP BY` et `AVG` | `db.avis.aggregate([{ $group: { _id: "$id_hotel", moyenne: { $avg: "$note" } } }])` |
+
+Pour comprendre le choix de MongoDB, voir [`comparatif-sql-nosql.md`](comparatif-sql-nosql.md).
+
+## Les index servent-ils ?
+
+Ajouter `.explain("executionStats")` à une requête, comme `EXPLAIN ANALYZE` en SQL :
+
+| Requête | Parcours | Documents lus |
+|---|---|---|
+| `find({ id_hotel: 1 }).sort({ cree_le: -1 })` | `IXSCAN` : par l'index, déjà trié | 3 sur 4 |
+| `find({ tags: "calme" })` | `COLLSCAN` : toute la collection | 4 sur 4 |
+
+Avec 4 avis, ça ne change rien. Avec 100 000, il faudrait un index sur `tags`.
+
+## Sauvegarder et restaurer
+
+`scripts/sauvegarder.sh` ne concerne que PostgreSQL. Pour les avis :
+
+```sh
+# Sauvegarder
+docker compose exec -T mongo sh -c 'mongodump -u root -p "$MONGO_INITDB_ROOT_PASSWORD" \
+  --authenticationDatabase admin --db hotel --archive --gzip' > sauvegardes/avis.gz
+
+# Restaurer (⚠️ --drop remplace les avis actuels)
+docker compose exec -T mongo sh -c 'mongorestore -u root -p "$MONGO_INITDB_ROOT_PASSWORD" \
+  --authenticationDatabase admin --archive --gzip --drop' < sauvegardes/avis.gz
+```
+
+Testé dans un MongoDB vide : les 4 avis, les index et les règles de validation sont bien revenus. L'utilisateur `hotel_api` n'est pas dans la sauvegarde : `10_user_api.js` le recrée au premier démarrage.
