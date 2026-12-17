@@ -174,6 +174,11 @@
   gap: 16px;
 
   @include tablette { grid-template-columns: repeat(2, 1fr); }
+
+  &--trois {
+    grid-template-columns: repeat(3, 1fr);
+    @include tablette { grid-template-columns: 1fr; }
+  }
 }
 
 .indicateur {
@@ -462,6 +467,16 @@
       &::placeholder { color: $encre; } // la maquette affiche le texte d'aide en foncé
     }
 
+    select {
+      flex: 1 1 0;
+      min-width: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      color: $encre;
+      outline: none;
+    }
+
     // Dates : l'icône native du calendrier est invisible mais couvre tout le
     // champ (un clic n'importe où ouvre le sélecteur) ; on garde celle de la maquette.
     input[type='date'] {
@@ -576,6 +591,9 @@
 
   &__client {
     font: 600 12px/normal $police;
+
+    a { color: inherit; text-decoration: none; }
+    a:hover { text-decoration: underline; }
   }
 
   &__reference {
@@ -607,11 +625,6 @@
     &.est-du { color: $premium-texte; } // il reste quelque chose à payer
   }
 
-  &__actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
 }
 
 // Petits liens texte des actions.
@@ -748,22 +761,10 @@
     font: 400 12px/1.5 $police;
   }
 
-  // Encadré bleu clair « Les petites attentions ».
-  &__attentions {
+  &__formulaire {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 20px;
-    border-radius: $rayon-moyen;
-    background: $primaire-doux;
-    font: 400 12px/1.5 $police;
-    color: $encre-attenuee;
-  }
-
-  &__attentions-titre {
-    font: 600 17px/1.15 $police;
-    letter-spacing: -0.7px;
-    color: $encre;
+    gap: 14px;
   }
 }
 
@@ -934,5 +935,207 @@
     cursor: pointer;
 
     &--apercu { cursor: default; }
+  }
+}
+
+// ============================================================================
+// Éléments ajoutés avec le branchement de l'API (hors maquette)
+// ============================================================================
+
+// Message après une action, sous le bandeau du haut.
+.notification {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 32px;
+  font: 600 13px/1.5 $police;
+
+  &--succes { background: $succes-fond; color: $succes-texte; }
+  &--erreur { background: $danger-fond; color: $danger-texte; }
+}
+
+.message-erreur {
+  font: 400 13px/1.5 $police;
+  color: $danger-texte;
+}
+
+.actions-sejour {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+// Deux colonnes si la place le permet, une seule sinon.
+.champs-client {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+
+// --- Dossier d'un séjour (fenêtre) -------------------------------------------
+.dossier {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: $rayon-grand;
+  color: $encre;
+  font: 400 13px/1.5 $police;
+
+  &::backdrop { background: rgba($encre, 0.5); }
+
+  > * + * { margin-top: 18px; }
+
+  &__entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  &__resume {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  &__formulaire {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+
+    .champ { flex: 1 1 0; }
+    .dossier__champ-court { flex: 0 0 90px; }
+
+    @include mobile {
+      flex-direction: column;
+      align-items: stretch;
+      .champ, .dossier__champ-court { flex: none; }
+    }
+  }
+}
+
+.facture {
+  padding: 14px;
+  border-radius: $rayon-petit;
+  background: $fond;
+
+  &__ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 0;
+    color: $encre-attenuee;
+
+    &--forte {
+      font-weight: 600;
+      color: $encre;
+    }
+  }
+}
+
+// --- Réserver ----------------------------------------------------------------
+.reserver {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  &__dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 240px));
+    gap: 14px;
+  }
+
+  &__chambres {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+  }
+
+  &__chambre { min-height: 0; }
+
+  &__choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  &__validation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    font: 600 14px/1.5 $police;
+  }
+}
+
+// --- Direction ---------------------------------------------------------------
+.ca {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+  font: 400 12px/1.5 $police;
+
+  &__ligne {
+    display: grid;
+    grid-template-columns: 90px 1fr 90px 220px;
+    align-items: center;
+    gap: 14px;
+
+    @include mobile { grid-template-columns: 1fr auto; }
+  }
+
+  &__categorie,
+  &__montant { font-weight: 600; }
+
+  &__montant { text-align: right; }
+
+  &__piste {
+    height: 12px;
+    border-radius: $rayon-mini;
+    background: $fond;
+    @include mobile { display: none; }
+  }
+
+  &__barre {
+    display: block;
+    height: 100%;
+    border-radius: $rayon-mini;
+    background: $primaire;
+  }
+
+  &__detail {
+    color: $encre-attenuee;
+    @include mobile { grid-column: 1 / -1; }
+  }
+}
+
+.equipe {
+  padding: 0;
+  list-style: none;
+
+  // Niveau suivant de l'organigramme : décalé, avec un trait à gauche.
+  & & {
+    margin-left: 8px;
+    padding-left: 14px;
+    border-left: 1px solid $bordure;
+  }
+
+  &__membre {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    font: 400 12px/1.5 $police;
+
+    a { color: $info-texte; }
   }
 }

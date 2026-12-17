@@ -1,12 +1,35 @@
 // Colonne de gauche de la fiche client : identité, coordonnées, bilan des
-// séjours passés, et « Les petites attentions » (préférences).
+// séjours passés, et modification des coordonnées.
+import { useState } from 'react';
+import { envoyerApi } from '../api.js';
+import ChampsClient from '../composants/ChampsClient.jsx';
 import Badge from '../composants/Badge.jsx';
 import Bouton from '../composants/Bouton.jsx';
 import { formaterDate, formaterPrix, nombreNuits } from '../format.js';
 
-export default function ProfilClient({ client, sejours }) {
+export default function ProfilClient({ client, sejours, onModifie }) {
   const initiales = `${client.prenom[0]}${client.nom[0]}`.toUpperCase();
   const archivee = client.supprime_le !== null;
+
+  // null = lecture ; sinon, les coordonnées en cours de modification.
+  const [saisie, setSaisie] = useState(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState(null);
+
+  async function enregistrer(e) {
+    e.preventDefault();
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      await envoyerApi(`/api/reception/clients/${client.id_client}`, saisie, 'PUT');
+      setSaisie(null);
+      onModifie();
+    } catch (err) {
+      setErreur(err.message);
+    } finally {
+      setEnvoi(false);
+    }
+  }
 
   // Bilan des séjours terminés.
   const termines = sejours.filter((s) => s.statut === 'termine');
@@ -41,13 +64,6 @@ export default function ProfilClient({ client, sejours }) {
           <p className="profil-client__rubrique">COORDONNÉES</p>
           <p>{client.email}</p>
           {client.telephone && <p>{client.telephone}</p>}
-          {client.adresse && (
-            <p>
-              {client.adresse.map((ligne) => (
-                <span key={ligne} className="profil-client__ligne">{ligne}</span>
-              ))}
-            </p>
-          )}
         </div>
 
         <hr className="separateur" />
@@ -63,22 +79,27 @@ export default function ProfilClient({ client, sejours }) {
           </span>
         </p>
 
-        <Bouton
-          variante="secondaire"
-          pleineLargeur
-          disabled
-          title="Modification à brancher sur l'API (le rôle actuel est en lecture seule)"
-        >
-          Modifier les coordonnées
-        </Bouton>
+        {/* Une fiche archivée est en lecture seule. */}
+        {!archivee && !saisie && (
+          <Bouton
+            variante="secondaire"
+            pleineLargeur
+            onClick={() => { setErreur(null); setSaisie(client); }}
+          >
+            Modifier les coordonnées
+          </Bouton>
+        )}
+        {!archivee && saisie && (
+          <form className="profil-client__formulaire" onSubmit={enregistrer}>
+            <ChampsClient valeurs={saisie} onChanger={setSaisie} />
+            {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
+            <div className="reserver__choix">
+              <Bouton petit type="submit" disabled={envoi}>Enregistrer</Bouton>
+              <Bouton petit variante="secondaire" onClick={() => setSaisie(null)}>Annuler</Bouton>
+            </div>
+          </form>
+        )}
       </section>
-
-      {client.preferences && (
-        <section className="profil-client__attentions">
-          <h2 className="profil-client__attentions-titre">Les petites attentions</h2>
-          <p>{client.preferences}</p>
-        </section>
-      )}
     </div>
   );
 }

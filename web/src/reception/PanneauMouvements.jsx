@@ -1,13 +1,10 @@
 // Panneau « Arrivées du jour » ou « Départs du jour ».
-//
-// Les boutons Check-in / Check-out appelleront les procédures SQL check_in et
-// check_out (phase 3). D'ici là, ils sont désactivés.
 import Badge from '../composants/Badge.jsx';
-import Bouton from '../composants/Bouton.jsx';
 import { formaterDate, formaterPrix, nombreNuits } from '../format.js';
-import { ACTION_PHASE_3, STATUTS_SEJOUR } from './statutsSejour.js';
+import ActionsSejour from './ActionsSejour.jsx';
+import { STATUTS_SEJOUR } from './statutsSejour.js';
 
-export default function PanneauMouvements({ type, mouvements }) {
+export default function PanneauMouvements({ type, mouvements, onChange }) {
   const arrivee = type === 'arrivee';
   const titre = arrivee ? 'Arrivées du jour' : 'Départs du jour';
 
@@ -32,18 +29,10 @@ export default function PanneauMouvements({ type, mouvements }) {
                   {m.reference}
                 </p>
                 <p className="mouvement__dates">
-                  {formaterDate(m.arrivee)} → {formaterDate(m.depart)} · {nuits} nuit{nuits > 1 ? 's' : ''} ·{' '}
-                  {arrivee ? `${m.voyageurs} voyageur${m.voyageurs > 1 ? 's' : ''}` : m.categorie}
+                  {formaterDate(m.arrivee)} → {formaterDate(m.depart)} · {nuits} nuit{nuits > 1 ? 's' : ''} · {m.categorie}
                 </p>
               </div>
-              <Bouton
-                petit
-                variante={arrivee ? 'primaire' : 'secondaire'}
-                disabled
-                title={ACTION_PHASE_3}
-              >
-                {arrivee ? 'Check-in' : 'Check-out'}
-              </Bouton>
+              <ActionsSejour sejour={m} onChange={onChange} />
             </div>
 
             <div className="mouvement__badges">

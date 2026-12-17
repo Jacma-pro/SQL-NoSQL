@@ -5,11 +5,14 @@ import MiseEnPagePublique from './public/MiseEnPagePublique.jsx';
 import Accueil from './public/Accueil.jsx';
 import Resultats from './public/Resultats.jsx';
 import FicheChambre from './public/FicheChambre.jsx';
+import Reservation from './public/Reservation.jsx';
 import PageIntrouvable from './public/PageIntrouvable.jsx';
 import MiseEnPageReception from './reception/MiseEnPageReception.jsx';
 import TableauDeBord from './reception/TableauDeBord.jsx';
 import Sejours from './reception/Sejours.jsx';
 import FicheClient from './reception/FicheClient.jsx';
+import Reserver from './reception/Reserver.jsx';
+import Direction from './reception/Direction.jsx';
 import './styles/main.scss';
 
 // Plan des écrans. Chaque interface a sa mise en page (route parente) :
@@ -22,16 +25,18 @@ createRoot(document.getElementById('root')).render(
           <Route path="/" element={<Accueil />} />
           <Route path="/resultats" element={<Resultats />} />
           <Route path="/chambres/:idCategorie" element={<FicheChambre />} />
+          <Route path="/reservation" element={<Reservation />} />
           {/* Toute autre adresse : page introuvable, dans le cadre public. */}
           <Route path="*" element={<PageIntrouvable />} />
         </Route>
 
         <Route path="/reception" element={<MiseEnPageReception />}>
           <Route index element={<TableauDeBord />} />
+          <Route path="reserver" element={<Reserver />} />
           <Route path="sejours" element={<Sejours />} />
           <Route path="clients" element={<FicheClient />} />
           <Route path="clients/:idClient" element={<FicheClient />} />
-          {/* Direction : écran suivant de la maquette. */}
+          <Route path="direction" element={<Direction />} />
           <Route path="*" element={<PageIntrouvable />} />
         </Route>
       </Routes>

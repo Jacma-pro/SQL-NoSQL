@@ -1206,3 +1206,17 @@
     gap: 8px;
   }
 }
+
+// --- Confirmation de réservation ---------------------------------------------
+.confirmation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 40px 0;
+
+  &__reference {
+    font: 500 24px/normal $police-mono;
+    color: $primaire;
+  }
+}

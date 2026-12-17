@@ -1,43 +1,34 @@
 // Écran « Fiche client » de la réception (maquette : Fiche client · Réception).
 //
 // Adresses : /reception/clients (recherche) et /reception/clients/:idClient
-// (fiche, ouverte aussi depuis « Consulter → » de l'écran Séjours).
-// Données : fictives pour l'instant (donneesFictives.js).
+// (fiche, ouverte aussi depuis le nom d'un client de l'écran Séjours).
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { envoyerApi, useApi } from '../api.js';
 import Badge from '../composants/Badge.jsx';
 import Bouton from '../composants/Bouton.jsx';
 import Icone from '../composants/Icone.jsx';
 import { dateIso, formaterDate, formaterPrix, nombreNuits } from '../format.js';
-import {
-  archiverClient,
-  chargerFicheClient,
-  chercherClients,
-  restaurerClient,
-} from './donneesFictives.js';
-import { ETATS_VISUELS, etatVisuel } from './etatsChambres.js';
-import { ACTION_PHASE_3, STATUTS_SEJOUR } from './statutsSejour.js';
+import ActionsSejour from './ActionsSejour.jsx';
+import { STATUTS_SEJOUR } from './statutsSejour.js';
 import ProfilClient from './ProfilClient.jsx';
 import HistoriqueSejours from './HistoriqueSejours.jsx';
 import ArchivageClient from './ArchivageClient.jsx';
 import iconeRecherche from '../assets/icones/search-gris.svg';
 
 // Panneau « Réservation à venir » (ou séjour en cours).
-function ReservationAVenir({ sejour }) {
+function ReservationAVenir({ sejour, onChange }) {
   const aujourdhui = dateIso(new Date());
   const nuits = nombreNuits(sejour.arrivee, sejour.depart);
-  const prixNuits = nuits * sejour.tarif_nuit;
-  const prestations = sejour.prestations ?? [];
   const reserve = sejour.statut === 'reserve';
 
   // Ce qu'il reste à faire pour ce séjour.
   let suite = 'Séjour en cours · Check-out à effectuer au départ';
   if (reserve) {
-    suite = sejour.arrivee === aujourdhui
+    suite = sejour.arrivee <= aujourdhui
       ? 'Check-in à effectuer'
       : `Arrivée prévue le ${formaterDate(sejour.arrivee)}`;
   }
-  const etatChambre = sejour.chambre ? ETATS_VISUELS[etatVisuel(sejour.chambre)].libelle : null;
 
   return (
     <section className="panneau reservation-a-venir">
@@ -49,19 +40,16 @@ function ReservationAVenir({ sejour }) {
         <div className="reservation-a-venir__texte">
           <p className="reservation-a-venir__chambre">
             {sejour.numero} · {sejour.categorie}
-            {sejour.salleEau && ` avec ${sejour.salleEau}`}
           </p>
           <p className="reservation-a-venir__lignes">
             <span>{sejour.hotel} · {formaterDate(sejour.arrivee)} → {formaterDate(sejour.depart)}</span>
             <span>
-              {sejour.voyageurs} voyageur{sejour.voyageurs > 1 ? 's' : ''} · {nuits} nuit{nuits > 1 ? 's' : ''} ×{' '}
-              {formaterPrix(sejour.tarif_nuit)} = {formaterPrix(prixNuits)}
+              {nuits} nuit{nuits > 1 ? 's' : ''} ×{' '}
+              {formaterPrix(sejour.tarif_nuit)} = {formaterPrix(sejour.montant_nuits)}
             </span>
           </p>
         </div>
-        <Bouton petit variante={reserve ? 'primaire' : 'secondaire'} disabled title={ACTION_PHASE_3}>
-          {reserve ? 'Check-in' : 'Check-out'}
-        </Bouton>
+        <ActionsSejour sejour={sejour} onChange={onChange} />
       </div>
 
       <div className="mouvement__badges">
@@ -72,10 +60,10 @@ function ReservationAVenir({ sejour }) {
 
       <p className="reservation-a-venir__lignes reservation-a-venir__lignes--petit">
         <span>
-          {prestations.map((p) => `${p.libelle} : ${formaterPrix(p.montant)} · `).join('')}
+          {sejour.montant_prestations > 0 && `Prestations : ${formaterPrix(sejour.montant_prestations)} · `}
           Total : {formaterPrix(sejour.total)}
         </span>
-        <span>{etatChambre ? `Chambre ${etatChambre.toLowerCase()} · ${suite}` : suite}</span>
+        <span>{suite}</span>
       </p>
     </section>
   );
@@ -84,29 +72,28 @@ function ReservationAVenir({ sejour }) {
 export default function FicheClient() {
   const { idClient } = useParams();
   const navigate = useNavigate();
+  const { notifier } = useOutletContext();
 
   const [recherche, setRecherche] = useState('');
-  const [resultats, setResultats] = useState([]);
-  const [fiche, setFiche] = useState(undefined); // undefined = rien de choisi, null = introuvable
-  const [version, setVersion] = useState(0); // incrémentée après archivage / restauration
 
-  // Fiche choisie dans l'adresse.
-  useEffect(() => {
-    if (!idClient) {
-      setFiche(undefined);
-      return;
-    }
-    chargerFicheClient(Number(idClient)).then((f) => {
-      setFiche(f);
-      // Arrivée depuis un lien : on affiche le nom dans le champ, comme la maquette.
-      if (f) setRecherche((actuelle) => actuelle || `${f.client.prenom} ${f.client.nom}`);
-    });
-  }, [idClient, version]);
+  const { donnees: clients, erreur: erreurRecherche, recharger: rechargerListe } = useApi(
+    `/api/reception/clients?${new URLSearchParams({ recherche })}`,
+    200
+  );
+  const resultats = clients ?? [];
+  const { donnees: fiche, erreur: erreurFiche, recharger: rechargerFiche } = useApi(
+    idClient ? `/api/reception/clients/${encodeURIComponent(idClient)}` : null
+  );
 
-  // Résultats de la recherche (fiches actives seulement).
+  // Arrivée depuis un lien : on affiche le nom dans le champ, comme la maquette.
   useEffect(() => {
-    chercherClients(recherche).then(setResultats);
-  }, [recherche, version]);
+    if (fiche) setRecherche(`${fiche.client.prenom} ${fiche.client.nom}`);
+  }, [fiche]);
+
+  function rafraichir() {
+    rechargerFiche();
+    rechargerListe();
+  }
 
   function rechercher(texte) {
     setRecherche(texte);
@@ -114,14 +101,13 @@ export default function FicheClient() {
     if (idClient) navigate('/reception/clients');
   }
 
-  async function archiver() {
-    await archiverClient(Number(idClient));
-    setVersion((v) => v + 1);
-  }
-
-  async function restaurer() {
-    await restaurerClient(Number(idClient));
-    setVersion((v) => v + 1);
+  async function changerArchivage(action) {
+    try {
+      await envoyerApi(`/api/reception/clients/${idClient}/${action}`);
+      rafraichir();
+    } catch (e) {
+      notifier('erreur', e.message);
+    }
   }
 
   const aujourdhui = dateIso(new Date());
@@ -174,16 +160,18 @@ export default function FicheClient() {
         </div>
       )}
 
-      {fiche === null && <p className="mouvements__vide">Cette fiche client n’existe pas.</p>}
+      {(erreurFiche || erreurRecherche) && (
+        <p className="message-erreur" role="alert">{erreurFiche ?? erreurRecherche}</p>
+      )}
 
       {fiche && (
         <div className="fiche-client">
-          <ProfilClient client={fiche.client} sejours={sejours} />
+          <ProfilClient key={fiche.client.id_client} client={fiche.client} sejours={sejours} onModifie={rafraichir} />
 
           <div className="fiche-client__dossier">
-            {prochaine && <ReservationAVenir sejour={prochaine} />}
+            {prochaine && <ReservationAVenir sejour={prochaine} onChange={rafraichir} />}
             <HistoriqueSejours key={fiche.client.id_client} sejours={passes} />
-            <ArchivageClient client={fiche.client} onArchiver={archiver} onRestaurer={restaurer} />
+            <ArchivageClient client={fiche.client} onArchiver={() => changerArchivage('archivage')} onRestaurer={() => changerArchivage('restauration')} />
           </div>
         </div>
       )}
