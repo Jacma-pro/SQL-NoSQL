@@ -19,6 +19,14 @@ if [ -z "$fichier" ] || [ ! -f "$fichier" ]; then
   exit 1
 fi
 
+# Un fichier coupé (disque plein, copie interrompue) ne contient aucune erreur
+# SQL : il s'arrête juste au milieu. psql validerait alors les DROP sans la
+# suite, et la base serait vidée. pg_dump termine toujours par cette ligne :
+if ! tail -n 5 "$fichier" | grep -q "PostgreSQL database dump complete"; then
+  echo "Sauvegarde incomplète (pas de ligne de fin de pg_dump) : restauration refusée." >&2
+  exit 1
+fi
+
 set -a; . ./.env; set +a
 : "${SUPABASE_DB_URL:?à définir dans .env}"
 : "${HOTEL_API_PASSWORD:?à définir dans .env}"
