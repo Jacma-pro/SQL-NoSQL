@@ -69,5 +69,27 @@ services:
     depends_on:
       - api
 
+  # --- MySQL : cible de la migration (scripts/migrer_vers_mysql.sh) -----------
+  # « profiles » : ce service ne démarre PAS avec un simple `docker compose up`.
+  # Pour le lancer : docker compose --profile mysql up -d mysql
+  mysql:
+    image: mysql:8.4 # version LTS
+    profiles: ["mysql"]
+    environment:
+      # « :- » et non « :? » : Compose lit tout le fichier, même les services
+      # d'un profil inactif. Avec « :? », un .env sans cette variable ferait
+      # échouer un simple `docker compose up`. Si elle est vide, c'est
+      # seulement MySQL qui refusera de démarrer.
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+    volumes:
+      - mysqldata:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3307:3306" # 3307 côté machine pour ne pas gêner un MySQL déjà installé
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 3s
+      retries: 30
+
 volumes:
   pgdata:
+  mysqldata:
