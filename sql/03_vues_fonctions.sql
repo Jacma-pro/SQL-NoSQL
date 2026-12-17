@@ -6,7 +6,8 @@
 -- À exécuter APRÈS 01_schema.sql (02_seed.sql n'est pas obligatoire).
 --
 -- Ordre du fichier : les fonctions d'abord, car certaines vues les utilisent.
---   1. Fonctions   : montant_sejour(), chambres_libres()
+--   1. Fonctions   : montant_sejour(), chambres_libres(),
+--                    employe_menage_disponible()
 --   2. Vues        : v_facture_sejour, v_chambres_disponibles,
 --                    v_occupation_du_jour, v_ca_par_categorie
 --   3. Procédures  : check_in(), check_out()
@@ -86,6 +87,29 @@ AS $$
                             END
          )
    ORDER BY ch.numero;
+$$;
+
+
+-- employe_menage_disponible(hotel) : la femme ou le valet de chambre de
+-- l'hôtel qui a le moins d'interventions à faire (à égalité, le plus petit id).
+-- Renvoie NULL si l'hôtel n'a personne au ménage.
+-- Utilisée par check_out() et par le trigger de fin de maintenance.
+--
+--   SELECT employe_menage_disponible(1);
+CREATE FUNCTION employe_menage_disponible(p_id_hotel INT)
+RETURNS INT
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT e.id_employe
+    FROM employe e
+    LEFT JOIN intervention i
+           ON i.id_employe = e.id_employe AND i.statut = 'a_faire'
+   WHERE e.id_hotel = p_id_hotel
+     AND e.poste IN ('Femme de chambre', 'Valet de chambre')
+   GROUP BY e.id_employe
+   ORDER BY COUNT(i.id_intervention), e.id_employe
+   LIMIT 1;
 $$;
 
 
@@ -341,15 +365,7 @@ BEGIN
   SELECT id_hotel INTO v_id_hotel FROM chambre WHERE numero = v_sejour.numero_chambre;
 
   -- 5. Ménage : l'employé du ménage le moins chargé de cet hôtel
-  SELECT e.id_employe INTO v_employe
-    FROM employe e
-    LEFT JOIN intervention i
-           ON i.id_employe = e.id_employe AND i.statut = 'a_faire'
-   WHERE e.id_hotel = v_id_hotel
-     AND e.poste IN ('Femme de chambre', 'Valet de chambre')
-   GROUP BY e.id_employe
-   ORDER BY COUNT(i.id_intervention), e.id_employe
-   LIMIT 1;
+  v_employe := employe_menage_disponible(v_id_hotel);
 
   IF v_employe IS NULL THEN
     -- Fait aussi échouer les étapes 3 et 4 : tout est annulé.

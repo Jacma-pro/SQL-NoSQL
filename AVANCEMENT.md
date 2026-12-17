@@ -61,6 +61,7 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 | `check_in()` : refuser s'il y a déjà un séjour `en_cours` dans la chambre | Le jour d'un départ pas encore fait, deux clients peuvent être en cours dans la même chambre | Dorian | ✅ |
 | Ménage terminé : ne remettre « propre » qu'une chambre `sale`, jamais une chambre en maintenance | Le trigger ne regarde pas l'état de la chambre | Dorian | ✅ |
 | Trigger : refuser une réservation sur une chambre en maintenance | L'API passe par `chambres_libres()`, qui les écarte, mais un `INSERT` direct est accepté | Dorian | ✅ |
+| Fin de maintenance : chambre toujours « sale » et ménage créé automatiquement | Un ménage fait pendant les travaux laissait la chambre « propre » alors que les travaux ont pu la salir (remarque de Grégory sur la #7) | Dorian | ✅ |
 | Décider si les nuits de retard sont facturées | Aujourd'hui, seules les nuits prévues le sont | | ❓ |
 | Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12) | | ⬜ |
 | Vérifier que toutes les notions du PDF sont visibles quelque part : `UNION`, `CROSS JOIN`, tables temporaires, insertion en masse (CSV), `TRUNCATE` | Ce sont des points listés pages 10 à 12 | | ⬜ |

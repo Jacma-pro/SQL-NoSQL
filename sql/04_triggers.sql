@@ -101,8 +101,12 @@ EXECUTE FUNCTION trg_sejour_chevauchement();
 --   |-----------------------|---------------|-------------------------------------|
 --   | ménage                | sale          | propre                              |
 --   | ménage                | maintenance   | inchangée : les travaux continuent  |
---   | maintenance           | maintenance   | sale si un ménage reste à faire,    |
---   |                       |               | propre sinon                        |
+--   | maintenance           | maintenance   | sale, et un ménage est créé         |
+--
+-- Après des travaux, la chambre est toujours à nettoyer, même si un ménage a
+-- été fait pendant : les travaux ont pu la salir. Le ménage est créé
+-- automatiquement (sauf s'il y en a déjà un à faire) et confié à l'employé
+-- le moins chargé, comme au check-out.
 --
 -- Une transition n'a lieu que s'il ne reste plus d'intervention du MÊME type
 -- à faire sur la chambre (deux ménages prévus : il faut finir les deux).
@@ -113,6 +117,9 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_id_hotel INT;
+  v_employe  INT;
 BEGIN
   -- Encore une intervention du même type à faire : on ne touche à rien.
   IF EXISTS (
@@ -131,17 +138,26 @@ BEGIN
     UPDATE chambre SET etat = 'propre'
      WHERE numero = NEW.numero_chambre AND etat = 'sale';
   ELSE
-    -- Fin des travaux : la chambre doit encore être nettoyée si un ménage
-    -- est prévu.
-    UPDATE chambre
-       SET etat = CASE
-                    WHEN EXISTS (SELECT 1 FROM intervention
-                                  WHERE numero_chambre = NEW.numero_chambre
-                                    AND type = 'menage' AND statut = 'a_faire')
-                    THEN 'sale'
-                    ELSE 'propre'
-                  END
-     WHERE numero = NEW.numero_chambre AND etat = 'maintenance';
+    -- Fin des travaux : la chambre est à nettoyer.
+    UPDATE chambre SET etat = 'sale'
+     WHERE numero = NEW.numero_chambre AND etat = 'maintenance'
+    RETURNING id_hotel INTO v_id_hotel;
+
+    -- Ménage créé seulement si la chambre sortait bien de maintenance
+    -- (v_id_hotel non NULL) et qu'aucun ménage n'est déjà prévu.
+    IF v_id_hotel IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM intervention
+          WHERE numero_chambre = NEW.numero_chambre
+            AND type = 'menage' AND statut = 'a_faire'
+       ) THEN
+      v_employe := employe_menage_disponible(v_id_hotel);
+      -- Hôtel sans personne au ménage : la chambre reste « sale », la
+      -- réception le voit sur le plan ; on ne bloque pas la fin des travaux.
+      IF v_employe IS NOT NULL THEN
+        INSERT INTO intervention (numero_chambre, id_employe, type)
+        VALUES (NEW.numero_chambre, v_employe, 'menage');
+      END IF;
+    END IF;
   END IF;
 
   RETURN NULL; -- valeur ignorée pour un trigger AFTER
