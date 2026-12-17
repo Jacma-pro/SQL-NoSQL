@@ -29,9 +29,18 @@ psql_supabase() {
 }
 
 echo "1/3 Restauration de $fichier (une seule transaction : tout ou rien)"
-psql_supabase --single-transaction --quiet < "$fichier"
+# On retire les « DROP TRIGGER IF EXISTS x ON table » ajoutés par --clean :
+# sur une base vide ils échouent (IF EXISTS porte sur le trigger, pas sur la
+# table), et ils sont inutiles puisque DROP TABLE supprime déjà ses triggers.
+sed '/^DROP TRIGGER IF EXISTS /d' "$fichier" | psql_supabase --single-transaction --quiet
 
-echo "2/3 Rôle hotel_api et droits"
+echo "2/3 Rôles par profil, rôle hotel_api et droits"
+# pg_dump ne sauvegarde ni les rôles ni les GRANT (--no-privileges) :
+# on rejoue sql/05_roles.sql, seulement s'il n'a pas déjà été joué.
+if [ "$(psql_supabase -XAtc "SELECT count(*) FROM pg_roles WHERE rolname = 'role_reception'")" = "0" ]; then
+  psql_supabase --single-transaction --quiet < sql/05_roles.sql
+fi
+
 # Les variables psql (:'pwd') ne sont pas remplacées dans un bloc DO $$,
 # d'où le SELECT format(...) suivi de \gexec, qui exécute la requête générée.
 psql_supabase -v pwd="$HOTEL_API_PASSWORD" <<'EOSQL'
@@ -40,6 +49,7 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hotel_api') \gexec
 SELECT format('ALTER ROLE hotel_api PASSWORD %L', :'pwd') \gexec
 GRANT USAGE ON SCHEMA public TO hotel_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO hotel_api;
+GRANT role_reception, role_direction, role_menage TO hotel_api WITH INHERIT FALSE, SET TRUE;
 
 -- Supabase expose le schéma public sur Internet (API REST avec la clé
 -- « anon », visible dans le navigateur). Sans ces REVOKE, n'importe qui
