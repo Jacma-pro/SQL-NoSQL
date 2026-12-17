@@ -52,6 +52,10 @@ $$;
 -- Deux périodes [a, b[ et [c, d[ se chevauchent si a < d ET c < b.
 -- (Le jour de départ d'un client peut être le jour d'arrivée du suivant.)
 --
+-- Départ en retard : un séjour 'en_cours' dont la date de fin est passée
+-- (check-out pas encore fait) occupe toujours la chambre. On considère qu'il
+-- se termine au plus tôt demain : la chambre n'est pas proposée ce soir.
+--
 --   SELECT * FROM chambres_libres(CURRENT_DATE, CURRENT_DATE + 2);
 CREATE FUNCTION chambres_libres(p_debut DATE, p_fin DATE)
 RETURNS TABLE (
@@ -75,7 +79,11 @@ AS $$
             WHERE s.numero_chambre = ch.numero
               AND s.statut <> 'annule'
               AND s.date_debut < p_fin
-              AND p_debut < s.date_fin
+              AND p_debut < CASE
+                              WHEN s.statut = 'en_cours' AND s.date_fin < CURRENT_DATE
+                              THEN CURRENT_DATE + 1 -- départ en retard
+                              ELSE s.date_fin
+                            END
          )
    ORDER BY ch.numero;
 $$;
@@ -158,7 +166,8 @@ SELECT ch.numero,
   FROM chambre ch
   JOIN categorie cat ON cat.id_categorie = ch.id_categorie
   -- Séjour qui occupe la chambre aujourd'hui. On garde aussi le client qui
-  -- part aujourd'hui tant que son check-out n'est pas fait ('en_cours').
+  -- part aujourd'hui, ou qui aurait dû partir avant (départ en retard), tant
+  -- que son check-out n'est pas fait ('en_cours').
   -- S'il y a à la fois un départ et une arrivée le même jour, on affiche
   -- celui qui est dans la chambre (en_cours) : d'où le LATERAL … LIMIT 1,
   -- qui garantit une seule ligne par chambre.
@@ -169,7 +178,7 @@ SELECT ch.numero,
             AND (
                   (s.statut IN ('reserve', 'en_cours')
                    AND s.date_debut <= CURRENT_DATE AND CURRENT_DATE < s.date_fin)
-               OR (s.statut = 'en_cours' AND s.date_fin = CURRENT_DATE)
+               OR (s.statut = 'en_cours' AND s.date_fin <= CURRENT_DATE)
                 )
           ORDER BY (s.statut = 'en_cours') DESC
           LIMIT 1
@@ -256,6 +265,10 @@ $$;
 
 -- check_out(id) : le client part.
 --   1. le séjour doit être 'en_cours' ;
+--      départ anticipé : la date de fin est ramenée à aujourd'hui (au plus
+--      tôt le lendemain de l'arrivée, à cause du CHECK date_fin > date_debut).
+--      La chambre est ainsi libérée pour les nuits suivantes, et seules les
+--      nuits passées sont facturées ;
 --   2. tout doit être payé (v_facture_sejour.reste_a_payer = 0) ;
 --   3. le séjour passe à 'termine' ;
 --   4. la chambre passe à 'sale' ;
@@ -282,6 +295,15 @@ BEGIN
   END IF;
   IF v_sejour.statut <> 'en_cours' THEN
     RAISE EXCEPTION 'Check-out impossible : le séjour % est « % »', p_id_sejour, v_sejour.statut;
+  END IF;
+
+  -- Départ anticipé. Fait AVANT le contrôle du paiement : la facture est
+  -- recalculée sur les nuits réellement passées. Si une erreur survient plus
+  -- loin, ce changement est annulé avec le reste.
+  IF v_sejour.date_fin > CURRENT_DATE THEN
+    UPDATE sejour
+       SET date_fin = GREATEST(CURRENT_DATE, v_sejour.date_debut + 1)
+     WHERE id_sejour = p_id_sejour;
   END IF;
 
   -- 2. Tout est payé ?

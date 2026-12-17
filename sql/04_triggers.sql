@@ -54,7 +54,13 @@ BEGIN
      AND s.id_sejour <> NEW.id_sejour -- en UPDATE, ne pas se comparer à soi-même
      AND s.statut <> 'annule'
      AND s.date_debut < NEW.date_fin
-     AND NEW.date_debut < s.date_fin
+     -- Même règle que chambres_libres() : un client en retard (en_cours,
+     -- date de fin passée) occupe la chambre au moins jusqu'à demain.
+     AND NEW.date_debut < CASE
+                            WHEN s.statut = 'en_cours' AND s.date_fin < CURRENT_DATE
+                            THEN CURRENT_DATE + 1
+                            ELSE s.date_fin
+                          END
    LIMIT 1;
 
   IF v_autre IS NOT NULL THEN
