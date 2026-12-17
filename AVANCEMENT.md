@@ -85,10 +85,10 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Base MongoDB (Atlas gratuit ou conteneur Docker) | Partie NoSQL du module (`03 BD NoSQL.pdf`). À commencer **après la fusion de la PR #13** : elle modifie aussi `package.json` et `package-lock.json` | Grégory | ⬜ |
-| Collection `avis` (note, commentaire, tags, photos), avec route API et écran | Données à schéma libre | Grégory | ⬜ |
+| Base MongoDB (conteneur Docker) | Partie NoSQL du module (`03 BD NoSQL.pdf`). Installation : `docs/mongodb.md` | Grégory | 🟡 PR #17 |
+| Collection `avis` (note, commentaire, tags, photos), avec route API et écran | Données à schéma libre. Lecture par l'API dans la PR #17 ; restent l'écran, l'ajout d'un avis et les photos | Grégory | 🟡 |
 | Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | Attend la base MongoDB | Dorian | ⬜ |
-| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable. Le cours donne la matière : ACID et BASE, théorème CAP, les 4 modèles NoSQL | les deux | ⬜ |
+| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable. Le cours donne la matière : ACID et BASE, théorème CAP, les 4 modèles NoSQL. Première version : `docs/comparatif-sql-nosql.md`, à relire à deux | les deux | 🟡 PR #17 |
 
 ### 6. Application mobile (ménage)
 
