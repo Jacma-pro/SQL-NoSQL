@@ -36,7 +36,7 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Environnement | Docker Compose : PostgreSQL 16, API, front | `docker-compose.yml` |
 | API | routes réception, direction, ménage, réservation publique ; chaque route dans une transaction avec `SET LOCAL ROLE`, sauf les lectures du site public (cf. Sécurité) ; requêtes paramétrées | `api/` |
 | Front | site public, réception (tableau de bord, réserver, séjours, dossier, clients), direction | `web/` |
-| Sauvegarde | `pg_dump` vers `sauvegardes/` | `scripts/sauvegarder.sh` |
+| Sauvegarde | `pg_dump` vers `sauvegardes/`, restauration testée en local | `scripts/sauvegarder.sh`, `scripts/restaurer_local.sh`, `docs/sauvegarde.md` |
 | Restauration et mise en ligne | restauration sur Supabase, rôles recréés, accès public (`anon`) fermé, vérification du nombre de lignes | `scripts/restaurer_supabase.sh`, projet Supabase `hotel-sql` |
 
 ---
@@ -49,7 +49,7 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 |---|---|---|---|
 | Rôle pour le site public, et retrait du `GRANT SELECT ON ALL TABLES` provisoire de `hotel_api` | Les routes publiques (`hotels.js`, `categories.js`, `prestations.js`) se connectent en `hotel_api`, qui peut tout lire, y compris les salaires et le chiffre d'affaires | | ⬜ |
 | Authentification par profil (réception, direction, ménage) : un mot de passe ou un jeton par profil, **vérifié par l'API** | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API. Choisir un profil dans l'interface ne suffit pas : on peut toujours appeler les routes directement | | ⬜ |
-| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (page 13 du PDF) | | ⬜ |
+| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (`04 Injection SQL.pdf`). Route vulnérable dans son propre fichier, désactivée par défaut | Dorian | 🟡 |
 | Passer la liste OWASP de base (XSS, validation des entrées, `.env`) | Notion du cours (page 4) | | ⬜ |
 
 ### 2. SQL
@@ -71,30 +71,30 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | Grégory | 🟡 PR #9 |
-| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | Grégory | 🟡 PR #9 |
+| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | Grégory | ✅ |
+| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | Grégory | ✅ |
 
 ### 4. Sauvegarde
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Une page `docs/sauvegarde.md` : quoi, quand, combien de temps on garde, où (règle 3-2-1), comment on teste la restauration | Le prof veut qu'on **sache** expliquer une politique de sauvegarde ; l'automatisation n'est pas obligatoire | | ⬜ |
-| Script de restauration en local, pas seulement vers Supabase | Pour montrer une restauration à l'oral sans Internet | | ⬜ |
+| Une page `docs/sauvegarde.md` : quoi, quand, combien de temps on garde, où (règle 3-2-1), comment on teste la restauration | Fait : `docs/sauvegarde.md`. Rotation des 10 dernières sauvegardes | Dorian | ✅ |
+| Script de restauration en local, pas seulement vers Supabase | `scripts/restaurer_local.sh` : test de restauration dans une base à part, ou `--remplacer` | Dorian | ✅ |
 
 ### 5. NoSQL (MongoDB)
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Base MongoDB (Atlas gratuit ou conteneur Docker) | Partie NoSQL du module | | ⬜ |
-| Collection `avis` (note, commentaire, tags, photos), avec route API et écran | Données à schéma libre | | ⬜ |
-| Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | | | ⬜ |
-| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable | | ⬜ |
+| Base MongoDB (Atlas gratuit ou conteneur Docker) | Partie NoSQL du module (`03 BD NoSQL.pdf`). À commencer **après la fusion de la PR #13** : elle modifie aussi `package.json` et `package-lock.json` | Grégory | ⬜ |
+| Collection `avis` (note, commentaire, tags, photos), avec route API et écran | Données à schéma libre | Grégory | ⬜ |
+| Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | Attend la base MongoDB | Dorian | ⬜ |
+| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable. Le cours donne la matière : ACID et BASE, théorème CAP, les 4 modèles NoSQL | les deux | ⬜ |
 
 ### 6. Application mobile (ménage)
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Appli Expo : liste des interventions et bouton « Chambre propre » | Les routes `/api/menage` existent déjà. Reste à l'essayer sur un vrai téléphone | Grégory | 🟡 PR #10 |
+| Appli Expo : liste des interventions et bouton « Chambre propre » | Fusionnée (PR #10). Reste à l'essayer sur un vrai téléphone | Grégory | 🟡 |
 | Signaler un incident sur une chambre, stocké dans MongoDB | Attend la base MongoDB (partie 5) | | ⬜ |
 
 ### 7. Migration vers MySQL
