@@ -99,6 +99,22 @@ services:
       interval: 3s
       retries: 30
 
+  # --- MongoDB : avis clients --------------------------------------------------
+  mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root # super-utilisateur : sert UNIQUEMENT à l'initialisation
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?à définir dans .env}
+    volumes:
+      - mongodata:/data/db
+    ports:
+      - "127.0.0.1:27018:27017" # 27018 côté machine pour ne pas gêner un MongoDB déjà installé
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 3s
+      retries: 20
+
 volumes:
   pgdata:
   mysqldata:
+  mongodata:
