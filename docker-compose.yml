@@ -18,6 +18,9 @@ services:
       # (quand le volume pgdata est vide). Pour rejouer : `docker compose down -v`.
       - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./sql/03_vues_fonctions.sql:/docker-entrypoint-initdb.d/03_vues_fonctions.sql:ro
+      - ./sql/04_triggers.sql:/docker-entrypoint-initdb.d/04_triggers.sql:ro
+      - ./sql/05_roles.sql:/docker-entrypoint-initdb.d/05_roles.sql:ro
       - ./docker/postgres/10_role_api.sh:/docker-entrypoint-initdb.d/10_role_api.sh:ro
       - pgdata:/var/lib/postgresql/data
     ports:

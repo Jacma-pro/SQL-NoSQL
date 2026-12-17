@@ -1,9 +1,14 @@
 #!/bin/sh
-# Crée le rôle de connexion de l'API, exécuté après 01_schema.sql et 02_seed.sql.
+# Crée le rôle de connexion de l'API, exécuté après les fichiers sql/01 à 05.
 #
-# PHASE 2 (provisoire) : hotel_api n'a que le droit de LECTURE.
-# En phase 3, sql/05_roles.sql créera role_reception / role_direction /
-# role_menage et ce rôle sera remplacé.
+# hotel_api peut « devenir » role_reception, role_direction ou role_menage
+# (créés par sql/05_roles.sql) avec SET ROLE, selon le profil choisi dans l'appli.
+# WITH INHERIT FALSE : il n'hérite PAS de leurs droits automatiquement, il doit
+# faire SET ROLE explicitement (PostgreSQL 16+).
+#
+# PROVISOIRE : hotel_api garde aussi la lecture de toutes les tables, pour que
+# les routes actuelles de l'API marchent sans SET ROLE. À retirer quand l'API
+# fera SET ROLE à chaque requête.
 #
 # Le mot de passe vient de la variable d'environnement HOTEL_API_PASSWORD
 # (fichier .env) : il n'est jamais écrit dans le code.
@@ -17,4 +22,5 @@ psql -v ON_ERROR_STOP=1 -v pwd="$HOTEL_API_PASSWORD" \
 CREATE ROLE hotel_api LOGIN PASSWORD :'pwd';
 GRANT USAGE ON SCHEMA public TO hotel_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO hotel_api;
+GRANT role_reception, role_direction, role_menage TO hotel_api WITH INHERIT FALSE, SET TRUE;
 EOSQL
