@@ -42,6 +42,8 @@ services:
       # lancer d'abord la migration (scripts/migrer_vers_mysql.sh), puis :
       #   SGBD=mysql docker compose --profile mysql up -d
       SGBD: ${SGBD:-postgres}
+      # 1 = active la démo d'injection SQL (docs/injection-sql.md). Local seulement.
+      DEMO_INJECTION: ${DEMO_INJECTION:-0}
       # Variables lues directement par la librairie pg (pas besoin de dotenv).
       PGHOST: db
       PGPORT: 5432
