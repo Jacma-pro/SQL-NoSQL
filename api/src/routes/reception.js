@@ -30,8 +30,19 @@ const SQL_SEJOURS = `
          s.montant_prestations::float8 AS montant_prestations,
          CASE WHEN s.statut = 'annule' THEN 0 ELSE s.total END::float8 AS total,
          s.deja_paye::float8 AS paye,
-         CASE WHEN s.statut = 'annule' THEN 0 ELSE s.reste_a_payer END::float8 AS reste
+         CASE WHEN s.statut = 'annule' THEN 0 ELSE s.reste_a_payer END::float8 AS reste,
+         d.nuits_en_moins,
+         (s.reste_a_payer - d.nuits_en_moins * s.tarif_nuit)::float8 AS reste_au_depart
     FROM v_facture_sejour s
+    -- Départ anticipé : nuits que check_out() retirerait si le client partait
+    -- aujourd'hui (même calcul que la procédure : au moins une nuit facturée).
+    -- 0 pour un départ à l'heure ou en retard, ou si le séjour n'est pas en cours.
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN s.statut = 'en_cours' AND s.date_fin > CURRENT_DATE
+                  THEN s.date_fin - GREATEST(CURRENT_DATE, s.date_debut + 1)
+                  ELSE 0
+             END AS nuits_en_moins
+    ) d
     JOIN chambre c ON c.numero = s.numero_chambre
     JOIN categorie cat ON cat.id_categorie = c.id_categorie
     JOIN hotel h ON h.id_hotel = c.id_hotel`;

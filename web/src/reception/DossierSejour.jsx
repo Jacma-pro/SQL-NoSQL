@@ -58,7 +58,7 @@ function AjoutPrestation({ onAjouter, envoi }) {
   );
 }
 
-// Montant prérempli avec le reste à payer (cas le plus courant).
+// Montant prérempli avec ce qui est dû (cas le plus courant).
 function Encaissement({ reste, onAjouter, envoi }) {
   const [montant, setMontant] = useState(reste);
   const [mode, setMode] = useState('cb');
@@ -92,7 +92,9 @@ function Encaissement({ reste, onAjouter, envoi }) {
   );
 }
 
-export default function DossierSejour({ idSejour, onFermer, onChange }) {
+// pourDepart : ouvert par « Check-out ». On encaisse alors ce qui est dû en
+// partant aujourd'hui, et non le prix du séjour prévu.
+export default function DossierSejour({ idSejour, pourDepart = false, onFermer, onChange }) {
   const fenetre = useRef(null);
   const { donnees: s, erreur: erreurChargement, recharger } = useApi(`/api/reception/sejours/${idSejour}`);
   const [envoi, setEnvoi] = useState(false);
@@ -123,6 +125,7 @@ export default function DossierSejour({ idSejour, onFermer, onChange }) {
   }
 
   const nuits = s ? nombreNuits(s.arrivee, s.depart) : 0;
+  const du = s && pourDepart ? s.reste_au_depart : s?.reste;
 
   return (
     <dialog ref={fenetre} className="dossier" aria-label="Dossier du séjour" onCancel={(e) => { e.preventDefault(); onFermer(); }}>
@@ -168,13 +171,22 @@ export default function DossierSejour({ idSejour, onFermer, onChange }) {
                 />
               ))}
               <LigneFacture forte libelle="Reste à payer" montant={formaterPrix(s.reste)} />
+              {s.nuits_en_moins > 0 && (
+                <LigneFacture
+                  forte={pourDepart}
+                  libelle={`En partant aujourd'hui (${s.nuits_en_moins} nuit${s.nuits_en_moins > 1 ? 's' : ''} en moins)`}
+                  montant={s.reste_au_depart < 0
+                    ? `${formaterPrix(-s.reste_au_depart)} à rembourser`
+                    : formaterPrix(s.reste_au_depart)}
+                />
+              )}
             </div>
           )}
 
           {s.statut === 'en_cours' && <AjoutPrestation onAjouter={ajouter} envoi={envoi} />}
           {/* key : le montant prérempli est remis à jour quand le reste change. */}
-          {s.statut !== 'annule' && s.reste > 0 && (
-            <Encaissement key={s.reste} reste={s.reste} onAjouter={ajouter} envoi={envoi} />
+          {s.statut !== 'annule' && du > 0 && (
+            <Encaissement key={du} reste={du} onAjouter={ajouter} envoi={envoi} />
           )}
           {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
         </>
