@@ -35,10 +35,14 @@ echo "1/3 Restauration de $fichier (une seule transaction : tout ou rien)"
 sed '/^DROP TRIGGER IF EXISTS /d' "$fichier" | psql_supabase --single-transaction --quiet
 
 echo "2/3 Rôles par profil, rôle hotel_api et droits"
-# pg_dump ne sauvegarde ni les rôles ni les GRANT (--no-privileges) :
-# on rejoue sql/05_roles.sql, seulement s'il n'a pas déjà été joué.
+# pg_dump ne sauvegarde ni les rôles ni les GRANT (--no-privileges), et la
+# restauration recrée les tables, ce qui efface leurs GRANT : on rejoue donc
+# sql/05_roles.sql à chaque fois. Les rôles, eux, survivent d'une restauration
+# à l'autre : s'ils existent déjà, on saute les lignes CREATE ROLE.
 if [ "$(psql_supabase -XAtc "SELECT count(*) FROM pg_roles WHERE rolname = 'role_reception'")" = "0" ]; then
   psql_supabase --single-transaction --quiet < sql/05_roles.sql
+else
+  sed '/^CREATE ROLE /d' sql/05_roles.sql | psql_supabase --single-transaction --quiet
 fi
 
 # Les variables psql (:'pwd') ne sont pas remplacées dans un bloc DO $$,
