@@ -38,12 +38,21 @@ services:
     working_dir: /app
     command: sh -c "npm install && npm run dev"
     environment:
+      # Base utilisée par l'API : postgres (par défaut) ou mysql. Pour MySQL,
+      # lancer d'abord la migration (scripts/migrer_vers_mysql.sh), puis :
+      #   SGBD=mysql docker compose --profile mysql up -d
+      SGBD: ${SGBD:-postgres}
       # Variables lues directement par la librairie pg (pas besoin de dotenv).
       PGHOST: db
       PGPORT: 5432
       PGDATABASE: hotel
       PGUSER: hotel_api # rôle limité, jamais le super-utilisateur
       PGPASSWORD: ${HOTEL_API_PASSWORD}
+      # Connexion MySQL (api/src/bases/mysql.js), même utilisateur limité.
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: hotel
+      MYSQL_USER: hotel_api
+      MYSQL_PASSWORD: ${HOTEL_API_PASSWORD}
       PORT: 3000
     volumes:
       - ./api:/app

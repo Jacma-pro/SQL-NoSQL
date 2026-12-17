@@ -83,7 +83,7 @@ Testé : mêmes données des deux côtés, et mêmes résultats pour `montant_se
 | `GRANT SELECT ON t1, t2 TO r` | Un objet par `GRANT`, nommé `base.objet` (`hotel.client`) |
 | `EXECUTE` donné à `PUBLIC` par défaut, à retirer | Rien par défaut : on accorde `EXECUTE` explicitement |
 | `GRANT r TO u WITH INHERIT FALSE` : il faut `SET ROLE` | Comportement par défaut : un rôle reçu n'est actif qu'après `SET ROLE` |
-| `hotel_api` peut se connecter à la base sans droit sur les tables | **Refusé** (erreur 1044) : sans rôle actif, `hotel_api` n'a aucun droit sur `hotel`. Il faut se connecter **sans base**, faire `SET ROLE role_reception`, puis `USE hotel`. |
+| `hotel_api` peut se connecter à la base sans droit sur les tables | **Refusé** (erreur 1044) : un utilisateur sans aucun droit actif sur `hotel` ne peut pas l'ouvrir. Ici, `role_public` est actif dès la connexion, ce qui règle le problème. |
 
 ### Import des données
 
@@ -96,18 +96,39 @@ Testé : mêmes données des deux côtés, et mêmes résultats pour `montant_se
 
 ---
 
-## Ce qui reste : rebrancher l'API sur MySQL
+## L'API sur les deux bases
 
-L'API utilise des fonctions propres à PostgreSQL. Il faudra adapter :
+L'API marche avec **PostgreSQL ou MySQL**, au choix, avec la variable `SGBD` du `.env` :
 
-| Dans l'API | PostgreSQL | MySQL |
-|---|---|---|
-| `db.js` | bibliothèque `pg`, paramètres `$1, $2` | bibliothèque `mysql2`, paramètres `?` |
-| `db.js` | `SET LOCAL ROLE` (dure le temps de la transaction) | `SET ROLE` dure toute la session : il faut revenir à `SET ROLE NONE` avant de rendre la connexion au pool. Et pas de `BEGIN` autour d'un `CALL` (voir les procédures) |
-| `reservations.js`, `reception.js`, `menage.js` | `INSERT … RETURNING` | n'existe pas : `insertId`, puis un `SELECT` |
-| plusieurs routes | conversions `::date`, `::int`, `::float8` | `CAST(x AS DATE)`… ou rien |
-| `reception.js`, `hotels.js` | `COUNT(*) FILTER (WHERE …)` | `SUM(CASE WHEN … THEN 1 ELSE 0 END)` |
-| `direction.js` | `generate_series` (une ligne par jour) | CTE récursive (`WITH RECURSIVE`) |
-| `reception.js` | `translate()` pour ignorer les accents | inutile : la collation ignore déjà les accents |
-| `reservations.js` | `chambres_libres()` dans un `FROM` | `WHERE chambre_est_libre(numero, d1, d2)` |
-| `menage.js` | `UPDATE intervention SET statut = 'terminee'` | `CALL terminer_intervention(id)` |
+```sh
+# SGBD=mysql dans le .env, après la migration
+docker compose --profile mysql up -d --force-recreate api
+curl localhost:3000/api/sante     # {"statut":"ok","sgbd":"mysql",…}
+```
+
+Les routes ne savent pas quelle base elles utilisent. `api/src/db.js` choisit le pilote : `bases/postgres.js` (bibliothèque `pg`) ou `bases/mysql.js` (bibliothèque `mysql2`). Les deux offrent les mêmes fonctions `query()` et `avecRole()`.
+
+Testé : les mêmes 65 appels, lectures puis modifications, envoyés aux deux versions de l'API sur les mêmes données. Les réponses sont identiques, sauf le texte de deux refus : une intervention déjà terminée ou introuvable, où MySQL donne le message de la procédure.
+
+### Ce qu'il a fallu adapter
+
+| Dans l'API | PostgreSQL | MySQL | Solution retenue |
+|---|---|---|---|
+| Paramètres | `$1, $2` | `?`, une fois chacun | Les routes gardent `$1`. `mysql.js` les convertit en `?` et répète une valeur utilisée deux fois. |
+| Requêtes préparées | `pg` | `execute()` de `mysql2` | Dans les deux cas, les valeurs partent à part, jamais collées dans le SQL. |
+| `SET ROLE` | `SET LOCAL ROLE` : jusqu'à la fin de la transaction | `SET ROLE` : jusqu'à la fin de la **session** | `mysql.js` fait `SET ROLE DEFAULT` avant de rendre la connexion au pool, et la détruit si ça échoue. |
+| `SET ROLE` (bis) | la session **devient** le rôle | les droits du rôle **s'ajoutent** à ceux de l'utilisateur | `hotel_api` n'a aucun droit direct en MySQL. Les lectures du site public passent par `role_public`, actif par défaut et remplacé par `SET ROLE`. |
+| `INSERT … RETURNING id` | oui | non | `dialecte.inserer()` : `RETURNING` en PostgreSQL, `insertId` en MySQL |
+| `UPDATE … RETURNING` | oui | non | On compte les lignes modifiées (`nb`), et les données sont déjà connues. |
+| Types des résultats | `NUMERIC`, `COUNT` en texte, d'où des `::int`, `::float8` | `DECIMAL` en texte | Les deux pilotes renvoient des nombres : plus aucune conversion dans les requêtes. |
+| `'a' \|\| 'b'` | concaténation | **OU logique** | `CONCAT()`. Attention : avec `NULL`, il renvoie `NULL` en MySQL mais l'ignore en PostgreSQL. |
+| `$1 IS NULL` | type inconnu : erreur | accepté | `dialecte.entier('$1')` donne `CAST(… AS INT)` en PostgreSQL et `CAST(… AS SIGNED)` en MySQL. |
+| `COUNT(*) FILTER (WHERE …)` | oui | non | `COUNT(CASE WHEN … THEN 1 END)` dans les deux |
+| `generate_series` | oui | non | CTE récursive (`WITH RECURSIVE`) dans les deux |
+| `NULLS FIRST` | oui | non | `ORDER BY col IS NOT NULL, col` dans les deux |
+| `array_agg` (liste dans une cellule) | oui | non (pas de tableaux) | Deux requêtes, la liste est faite en JavaScript. |
+| `ON CONFLICT … DO UPDATE` | oui | `ON DUPLICATE KEY UPDATE` | Une requête par SGBD |
+| Recherche sans accents | `translate()` + `position()` | la collation ignore les accents, mais **`LOCATE` non** | `LIKE`, avec `%` et `_` neutralisés (`ESCAPE '!'`) |
+| `chambres_libres()` dans un `FROM` | oui | pas de fonction-table | Une sous-requête avec `chambre_est_libre()` |
+| Terminer une intervention | `UPDATE`, le trigger fait le reste | `CALL terminer_intervention()`, à cause de l'erreur 1442 | Une requête par SGBD |
+| Connexion | mot de passe en clair sur le réseau Docker | `caching_sha2_password` exige TLS ou une clé RSA | TLS avec le certificat créé par MySQL, non vérifié : acceptable sur le réseau privé de Docker seulement. |

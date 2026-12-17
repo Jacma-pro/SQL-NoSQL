@@ -1,7 +1,7 @@
 // Routes de lecture des hôtels et de leurs chambres.
 // Chaque réponse a la forme { data, sql } : sql = requête paramétrée + valeurs.
 import { Router } from 'express';
-import { avecRole, query } from '../db.js';
+import { avecRole, dialecte, query } from '../db.js';
 import { ErreurApi } from '../erreurs.js';
 import { lireEntier, lirePeriode } from '../validation.js';
 
@@ -18,7 +18,7 @@ const lireDisponibilites = (travail) => avecRole('role_reception', travail);
 router.get('/', async (req, res) => {
   const { rows, sql } = await lireDisponibilites((q) => q(
     `SELECT h.id_hotel, h.nom, h.adresse,
-            COUNT(v.numero)::int AS chambres_disponibles
+            COUNT(v.numero) AS chambres_disponibles
        FROM hotel h
        LEFT JOIN v_chambres_disponibles v ON v.id_hotel = h.id_hotel
       GROUP BY h.id_hotel
@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
 router.get('/:id/chambres', async (req, res) => {
   const idHotel = lireEntier(req.params.id, 'Hôtel');
 
-  // $1 est remplacé par le serveur PostgreSQL, pas par du JavaScript :
+  // $1 est remplacé par le serveur de base de données, pas par du JavaScript :
   // la valeur ne peut donc jamais être interprétée comme du SQL.
   const { rows, sql } = await query(
     `SELECT c.numero, c.etage, c.etat, cat.libelle AS categorie
@@ -53,8 +53,8 @@ router.get('/:id/disponibilites', async (req, res) => {
 
   const { rows, sql } = await lireDisponibilites((q) => q(
     `SELECT cat.id_categorie, cat.libelle, cat.description, cat.tarif_nuit,
-            COUNT(*)::int AS chambres_libres
-       FROM chambres_libres($2, $3) l
+            COUNT(*) AS chambres_libres
+       FROM ${dialecte.chambresLibres('$2', '$3')} l
        JOIN categorie cat ON cat.id_categorie = l.id_categorie
       WHERE l.id_hotel = $1
       GROUP BY cat.id_categorie
@@ -72,23 +72,30 @@ router.get('/:id/categories/:idCategorie', async (req, res) => {
   const idCategorie = lireEntier(req.params.idCategorie, 'Catégorie');
   const { arrivee, depart } = lirePeriode(req.query);
 
-  // LEFT JOIN : la catégorie est renvoyée même si aucune chambre n'est libre
-  // (la liste est alors vide). FILTER retire le NULL produit dans ce cas.
-  const { rows, sql } = await lireDisponibilites((q) => q(
-    `SELECT cat.id_categorie, cat.libelle, cat.description, cat.tarif_nuit,
-            COALESCE(
-              array_agg(l.numero ORDER BY l.numero) FILTER (WHERE l.numero IS NOT NULL),
-              '{}'
-            ) AS chambres_libres
-       FROM categorie cat
-       LEFT JOIN chambres_libres($3, $4) l
-              ON l.id_categorie = cat.id_categorie AND l.id_hotel = $2
-      WHERE cat.id_categorie = $1
-      GROUP BY cat.id_categorie`,
-    [idCategorie, idHotel, arrivee, depart]
-  ));
-  if (rows.length === 0) throw new ErreurApi(404, 'Catégorie de chambre introuvable');
-  res.json({ data: rows[0], sql });
+  // Deux requêtes : la catégorie, puis la liste de ses chambres libres.
+  // (PostgreSQL saurait tout renvoyer d'un coup avec array_agg, mais MySQL n'a
+  // pas de tableaux.)
+  const reponse = await lireDisponibilites(async (q) => {
+    const categorie = await q(
+      `SELECT id_categorie, libelle, description, tarif_nuit
+         FROM categorie
+        WHERE id_categorie = $1`,
+      [idCategorie]
+    );
+    if (categorie.rows.length === 0) throw new ErreurApi(404, 'Catégorie de chambre introuvable');
+    const libres = await q(
+      `SELECT l.numero
+         FROM ${dialecte.chambresLibres('$1', '$2')} l
+        WHERE l.id_categorie = $3 AND l.id_hotel = $4
+        ORDER BY l.numero`,
+      [arrivee, depart, idCategorie, idHotel]
+    );
+    return {
+      data: { ...categorie.rows[0], chambres_libres: libres.rows.map((l) => l.numero) },
+      sql: [categorie.sql, libres.sql],
+    };
+  });
+  res.json(reponse);
 });
 
 export default router;

@@ -14,13 +14,18 @@
 --     retirer, il faut au contraire accorder EXECUTE explicitement ;
 --   - un utilisateur n'utilise un rôle reçu qu'après SET ROLE (sauf s'il est
 --     déclaré rôle par défaut). C'est le même comportement que
---     « WITH INHERIT FALSE » côté PostgreSQL.
+--     « WITH INHERIT FALSE » côté PostgreSQL ;
+--   - MAIS SET ROLE AJOUTE les droits du rôle à ceux de l'utilisateur, alors
+--     qu'en PostgreSQL la session DEVIENT le rôle. hotel_api ne doit donc avoir
+--     aucun droit direct : sinon role_menage verrait tout ce que voit hotel_api.
+--     Le site public passe par role_public (partie 4), actif par défaut et
+--     désactivé par SET ROLE.
 --
 -- L'utilisateur hotel_api (connexion de l'API) est créé par
 -- scripts/migrer_vers_mysql.sh, parce que son mot de passe vient du .env.
 -- =============================================================================
 
-CREATE ROLE role_reception, role_direction, role_menage;
+CREATE ROLE role_reception, role_direction, role_menage, role_public;
 
 
 -- -----------------------------------------------------------------------------
@@ -78,6 +83,19 @@ GRANT SELECT (id_employe, nom, prenom, poste, id_hotel) ON hotel.employe TO role
 -- intervention passe par la procédure, qui crée aussi le ménage après une
 -- maintenance (ce que le trigger fait tout seul en PostgreSQL).
 GRANT EXECUTE ON PROCEDURE hotel.terminer_intervention TO role_menage;
+
+
+-- -----------------------------------------------------------------------------
+-- 4. SITE PUBLIC (lectures sans rôle métier : catégories, prestations, chambres)
+-- -----------------------------------------------------------------------------
+-- En PostgreSQL, ces lectures utilisent un SELECT provisoire donné directement
+-- à hotel_api (docker/postgres/10_role_api.sh). En MySQL, ce droit direct
+-- resterait actif après SET ROLE (cf. en-tête) : il passe donc par ce rôle, que
+-- scripts/migrer_vers_mysql.sh déclare rôle par défaut de hotel_api.
+
+GRANT SELECT ON hotel.categorie  TO role_public;
+GRANT SELECT ON hotel.prestation TO role_public;
+GRANT SELECT ON hotel.chambre    TO role_public;
 
 
 -- =============================================================================
