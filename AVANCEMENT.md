@@ -58,9 +58,9 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| `check_in()` : refuser s'il y a déjà un séjour `en_cours` dans la chambre | Le jour d'un départ pas encore fait, deux clients peuvent être en cours dans la même chambre | | ⬜ |
-| Ménage terminé : ne remettre « propre » qu'une chambre `sale`, jamais une chambre en maintenance | Le trigger ne regarde pas l'état de la chambre | | ⬜ |
-| Trigger : refuser une réservation sur une chambre en maintenance | L'API passe par `chambres_libres()`, qui les écarte, mais un `INSERT` direct est accepté | | ⬜ |
+| `check_in()` : refuser s'il y a déjà un séjour `en_cours` dans la chambre | Le jour d'un départ pas encore fait, deux clients peuvent être en cours dans la même chambre | Dorian | ⬜ |
+| Ménage terminé : ne remettre « propre » qu'une chambre `sale`, jamais une chambre en maintenance | Le trigger ne regarde pas l'état de la chambre | Dorian | ⬜ |
+| Trigger : refuser une réservation sur une chambre en maintenance | L'API passe par `chambres_libres()`, qui les écarte, mais un `INSERT` direct est accepté | Dorian | ⬜ |
 | Décider si les nuits de retard sont facturées | Aujourd'hui, seules les nuits prévues le sont | | ❓ |
 | Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12) | | ⬜ |
 | Vérifier que toutes les notions du PDF sont visibles quelque part : `UNION`, `CROSS JOIN`, tables temporaires, insertion en masse (CSV), `TRUNCATE` | Ce sont des points listés pages 10 à 12 | | ⬜ |
@@ -70,8 +70,8 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | | ⬜ |
-| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | | ⬜ |
+| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | Grégory | ⬜ |
+| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | Grégory | ⬜ |
 
 ### 4. Sauvegarde
 
