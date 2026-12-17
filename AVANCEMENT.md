@@ -48,27 +48,39 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
 | Rôle pour le site public, et retrait du `GRANT SELECT ON ALL TABLES` provisoire de `hotel_api` | Les routes publiques (`hotels.js`, `categories.js`, `prestations.js`) se connectent en `hotel_api`, qui peut tout lire, y compris les salaires et le chiffre d'affaires | | ⬜ |
-| Choisir le profil au lancement de l'appli (réception, direction ou ménage) | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API | | ⬜ |
+| Authentification par profil (réception, direction, ménage) : un mot de passe ou un jeton par profil, **vérifié par l'API** | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API. Choisir un profil dans l'interface ne suffit pas : on peut toujours appeler les routes directement | | ⬜ |
 | Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (page 13 du PDF) | | ⬜ |
 | Passer la liste OWASP de base (XSS, validation des entrées, `.env`) | Notion du cours (page 4) | | ⬜ |
 
 ### 2. SQL
 
+Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui y donne les requêtes pour reproduire chaque cas. Elles sont classées par priorité.
+
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | | ⬜ |
+| `check_in()` : refuser s'il y a déjà un séjour `en_cours` dans la chambre | Le jour d'un départ pas encore fait, deux clients peuvent être en cours dans la même chambre | | ⬜ |
+| Ménage terminé : ne remettre « propre » qu'une chambre `sale`, jamais une chambre en maintenance | Le trigger ne regarde pas l'état de la chambre | | ⬜ |
+| Trigger : refuser une réservation sur une chambre en maintenance | L'API passe par `chambres_libres()`, qui les écarte, mais un `INSERT` direct est accepté | | ⬜ |
+| Décider si les nuits de retard sont facturées | Aujourd'hui, seules les nuits prévues le sont | | ❓ |
 | Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12) | | ⬜ |
 | Vérifier que toutes les notions du PDF sont visibles quelque part : `UNION`, `CROSS JOIN`, tables temporaires, insertion en masse (CSV), `TRUNCATE` | Ce sont des points listés pages 10 à 12 | | ⬜ |
 | Remboursement quand un client a trop payé (`reste_a_payer` négatif après un départ anticipé) | Facultatif | | ⬜ |
 
-### 3. Sauvegarde
+### 3. Front
+
+| Tâche | Pourquoi | Qui | État |
+|---|---|---|---|
+| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | | ⬜ |
+| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | | ⬜ |
+
+### 4. Sauvegarde
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
 | Une page `docs/sauvegarde.md` : quoi, quand, combien de temps on garde, où (règle 3-2-1), comment on teste la restauration | Le prof veut qu'on **sache** expliquer une politique de sauvegarde ; l'automatisation n'est pas obligatoire | | ⬜ |
 | Script de restauration en local, pas seulement vers Supabase | Pour montrer une restauration à l'oral sans Internet | | ⬜ |
 
-### 4. NoSQL (MongoDB)
+### 5. NoSQL (MongoDB)
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
@@ -77,14 +89,14 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | | | ⬜ |
 | Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable | | ⬜ |
 
-### 5. Application mobile (ménage)
+### 6. Application mobile (ménage)
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
 | Appli Expo : liste des interventions et bouton « Chambre propre » | Les routes `/api/menage` existent déjà | | ⬜ |
 | Signaler un incident sur une chambre, stocké dans MongoDB | | | ⬜ |
 
-### 6. Migration vers MySQL
+### 7. Migration vers MySQL
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
@@ -93,7 +105,7 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Rebrancher l'API sur MySQL | | | ⬜ |
 | Lister les différences rencontrées | Livrable | | ⬜ |
 
-### 7. Documentation et démo
+### 8. Documentation et démo
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
