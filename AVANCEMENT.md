@@ -49,7 +49,7 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 |---|---|---|---|
 | Rôle pour le site public, et retrait du `GRANT SELECT ON ALL TABLES` provisoire de `hotel_api` | Les routes publiques (`hotels.js`, `categories.js`, `prestations.js`) se connectent en `hotel_api`, qui peut tout lire, y compris les salaires et le chiffre d'affaires | | ⬜ |
 | Authentification par profil (réception, direction, ménage) : un mot de passe ou un jeton par profil, **vérifié par l'API** | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API. Choisir un profil dans l'interface ne suffit pas : on peut toujours appeler les routes directement | | ⬜ |
-| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (page 13 du PDF) | | ⬜ |
+| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | `docs/injection-sql.md` et `scripts/demo_injection.sh`. Route vulnérable désactivée par défaut (`DEMO_INJECTION`) | Dorian | ✅ |
 | Passer la liste OWASP de base (XSS, validation des entrées, `.env`) | Notion du cours (page 4) | | ⬜ |
 
 ### 2. SQL

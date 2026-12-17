@@ -8,6 +8,7 @@ import routesReservations from './routes/reservations.js';
 import routesReception from './routes/reception.js';
 import routesDirection from './routes/direction.js';
 import routesMenage from './routes/menage.js';
+import routesDemoInjection from './routes/demo-injection.js';
 import { traduireErreur } from './erreurs.js';
 
 const app = express();
@@ -21,6 +22,13 @@ app.use('/api/reservations', routesReservations);
 app.use('/api/reception', routesReception);
 app.use('/api/direction', routesDirection);
 app.use('/api/menage', routesMenage);
+
+// Démo d'injection SQL (docs/injection-sql.md) : désactivée par défaut, et
+// seulement pour une démonstration en local.
+if (process.env.DEMO_INJECTION === '1') {
+  app.use('/api/demo-injection', routesDemoInjection);
+  console.warn('⚠️ DEMO_INJECTION=1 : la route volontairement vulnérable est active');
+}
 
 // Gestionnaire d'erreurs : Express 5 y envoie automatiquement les erreurs des
 // routes async. Les erreurs prévues gardent leur message ; pour les autres, le
