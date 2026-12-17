@@ -226,7 +226,9 @@ SELECT cat.id_categorie,
 
 -- check_in(id) : le client arrive.
 --   - le séjour doit être 'reserve' et commencer aujourd'hui (ou avant) ;
---   - la chambre doit être propre.
+--   - la chambre doit être propre ;
+--   - personne ne doit encore l'occuper : le jour d'un départ, le client
+--     suivant attend que le check-out du précédent soit fait.
 --
 --   CALL check_in(13);
 CREATE PROCEDURE check_in(p_id_sejour INT)
@@ -235,8 +237,9 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_sejour sejour%ROWTYPE;
-  v_etat   chambre.etat%TYPE;
+  v_sejour   sejour%ROWTYPE;
+  v_etat     chambre.etat%TYPE;
+  v_occupant INT;
 BEGIN
   SELECT * INTO v_sejour FROM sejour WHERE id_sejour = p_id_sejour FOR UPDATE;
 
@@ -258,6 +261,21 @@ BEGIN
     RAISE EXCEPTION 'Check-in impossible : la chambre % est « % »', v_sejour.numero_chambre, v_etat;
   END IF;
 
+  -- Le trigger anti-chevauchement ne suffit pas ici : le séjour qui part
+  -- aujourd'hui finit le jour où celui-ci commence, ce n'est donc pas un
+  -- chevauchement de dates. C'est le check-out qui libère la chambre.
+  -- (Le verrou FOR UPDATE posé sur la chambre juste au-dessus empêche un
+  -- check-in simultané dans la même chambre.)
+  SELECT id_sejour INTO v_occupant
+    FROM sejour
+   WHERE numero_chambre = v_sejour.numero_chambre
+     AND statut = 'en_cours'
+   LIMIT 1;
+  IF v_occupant IS NOT NULL THEN
+    RAISE EXCEPTION 'Check-in impossible : la chambre % est encore occupée (séjour %), faites d''abord son check-out',
+      v_sejour.numero_chambre, v_occupant;
+  END IF;
+
   UPDATE sejour SET statut = 'en_cours' WHERE id_sejour = p_id_sejour;
 END;
 $$;
@@ -271,7 +289,7 @@ $$;
 --      nuits passées sont facturées ;
 --   2. tout doit être payé (v_facture_sejour.reste_a_payer = 0) ;
 --   3. le séjour passe à 'termine' ;
---   4. la chambre passe à 'sale' ;
+--   4. la chambre passe à 'sale' (sauf si elle est en maintenance) ;
 --   5. une intervention de ménage est créée, confiée à la femme ou au valet
 --      de chambre de l'hôtel qui a le moins d'interventions à faire.
 --
@@ -315,10 +333,12 @@ BEGIN
   -- 3. Séjour terminé
   UPDATE sejour SET statut = 'termine' WHERE id_sejour = p_id_sejour;
 
-  -- 4. Chambre sale
+  -- 4. Chambre sale. Une chambre en maintenance le reste : c'est la fin de
+  -- la maintenance qui la remettra à 'sale' ou 'propre' (cf. 04_triggers.sql).
   UPDATE chambre SET etat = 'sale'
-   WHERE numero = v_sejour.numero_chambre
-  RETURNING id_hotel INTO v_id_hotel;
+   WHERE numero = v_sejour.numero_chambre AND etat <> 'maintenance';
+
+  SELECT id_hotel INTO v_id_hotel FROM chambre WHERE numero = v_sejour.numero_chambre;
 
   -- 5. Ménage : l'employé du ménage le moins chargé de cet hôtel
   SELECT e.id_employe INTO v_employe
