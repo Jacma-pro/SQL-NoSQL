@@ -29,12 +29,12 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Modélisation | MCD et MLD | FigJam « SQL » |
 | Tables et contraintes | 10 tables, clés, `CHECK`, `UNIQUE`, index | `sql/01_schema.sql` |
 | Données de test | seed avec des dates relatives, qui reste valable quel que soit le jour | `sql/02_seed.sql` |
-| Vues et fonctions | `v_facture_sejour`, `v_chambres_disponibles`, `v_occupation_du_jour`, `v_ca_par_categorie`, `montant_sejour()`, `chambres_libres()` | `sql/03_vues_fonctions.sql` |
+| Vues et fonctions | `v_facture_sejour`, `v_chambres_disponibles`, `v_occupation_du_jour`, `v_ca_par_categorie`, `montant_sejour()`, `chambres_libres()`, `employe_menage_disponible()` | `sql/03_vues_fonctions.sql` |
 | Procédures (transactions) | `check_in()` et `check_out()`, y compris départ anticipé et départ en retard | `sql/03_vues_fonctions.sql` |
-| Triggers | refus des réservations qui se chevauchent, chambre remise « propre » après une intervention | `sql/04_triggers.sql` |
+| Triggers | refus des réservations qui se chevauchent ou sur une chambre en maintenance ; après un ménage, chambre « propre » ; après une maintenance, chambre « sale » et ménage créé | `sql/04_triggers.sql` |
 | Rôles | `role_reception`, `role_direction`, `role_menage` (droits par table et par colonne) | `sql/05_roles.sql` |
 | Environnement | Docker Compose : PostgreSQL 16, API, front | `docker-compose.yml` |
-| API | routes réception, direction, ménage, réservation publique ; chaque route dans une transaction avec `SET LOCAL ROLE` ; requêtes paramétrées | `api/` |
+| API | routes réception, direction, ménage, réservation publique ; chaque route dans une transaction avec `SET LOCAL ROLE`, sauf les lectures du site public (cf. Sécurité) ; requêtes paramétrées | `api/` |
 | Front | site public, réception (tableau de bord, réserver, séjours, dossier, clients), direction | `web/` |
 | Sauvegarde | `pg_dump` vers `sauvegardes/` | `scripts/sauvegarder.sh` |
 | Restauration et mise en ligne | restauration sur Supabase, rôles recréés, accès public (`anon`) fermé, vérification du nombre de lignes | `scripts/restaurer_supabase.sh`, projet Supabase `hotel-sql` |
@@ -64,15 +64,15 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 | Fin de maintenance : chambre toujours « sale » et ménage créé automatiquement | Un ménage fait pendant les travaux laissait la chambre « propre » alors que les travaux ont pu la salir (remarque de Grégory sur la #7) | Dorian | ✅ |
 | Décider si les nuits de retard sont facturées | Aujourd'hui, seules les nuits prévues le sont | | ❓ |
 | Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12) | | ⬜ |
-| Vérifier que toutes les notions du PDF sont visibles quelque part : `UNION`, `CROSS JOIN`, tables temporaires, insertion en masse (CSV), `TRUNCATE` | Ce sont des points listés pages 10 à 12 | | ⬜ |
+| Montrer les notions du PDF encore absentes : tables temporaires, insertion en masse (CSV), `TRUNCATE` | Points listés pages 10 à 12. Déjà présents : `CROSS JOIN` (`direction.js`) et `UNION ALL` (`restaurer_supabase.sh`) | | ⬜ |
 | Remboursement quand un client a trop payé (`reste_a_payer` négatif après un départ anticipé) | Facultatif | | ⬜ |
 
 ### 3. Front
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | Grégory | ⬜ |
-| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | Grégory | ⬜ |
+| Check-out anticipé : réclamer le montant recalculé (`ActionsSejour.jsx`) | L'écran demande encore le prix du séjour prévu : 346 € au lieu de 126 € pour le séjour 8, ce qui bloque le départ anticipé | Grégory | 🟡 PR #9 |
+| Site public : calculer les disponibilités avec `chambres_libres()` | `hotels.js` a ses propres requêtes : en cas de départ en retard, une chambre peut s'afficher libre. La réservation elle-même reste correcte | Grégory | 🟡 PR #9 |
 
 ### 4. Sauvegarde
 
@@ -94,8 +94,8 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Appli Expo : liste des interventions et bouton « Chambre propre » | Les routes `/api/menage` existent déjà | | ⬜ |
-| Signaler un incident sur une chambre, stocké dans MongoDB | | | ⬜ |
+| Appli Expo : liste des interventions et bouton « Chambre propre » | Les routes `/api/menage` existent déjà. Reste à l'essayer sur un vrai téléphone | Grégory | 🟡 PR #10 |
+| Signaler un incident sur une chambre, stocké dans MongoDB | Attend la base MongoDB (partie 5) | | ⬜ |
 
 ### 7. Migration vers MySQL
 
@@ -112,6 +112,7 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 |---|---|---|---|
 | Dossier `docs/` : MCD, MLD, captures, comparatifs | Livrable | | ⬜ |
 | `README.md` : comment lancer le projet | | | ⬜ |
+| Mettre à jour `projet.md` | Il ne décrit pas le site public et prévoit toujours le panneau « SQL exécuté » | | ⬜ |
 | Scénario de démo pour le 27/01 : quoi montrer, dans quel ordre | | | ⬜ |
 | Chacun relit et sait expliquer les parties de l'autre | Évaluation individuelle | les deux | ⬜ |
 
