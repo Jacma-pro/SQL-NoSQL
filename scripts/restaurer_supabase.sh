@@ -46,12 +46,14 @@ echo "2/3 Rôles par profil, rôle hotel_api et droits"
 # pg_dump ne sauvegarde ni les rôles ni les GRANT (--no-privileges), et la
 # restauration recrée les tables, ce qui efface leurs GRANT : on rejoue donc
 # sql/05_roles.sql à chaque fois. Les rôles, eux, survivent d'une restauration
-# à l'autre : s'ils existent déjà, on saute les lignes CREATE ROLE.
-if [ "$(psql_supabase -XAtc "SELECT count(*) FROM pg_roles WHERE rolname = 'role_reception'")" = "0" ]; then
-  psql_supabase --single-transaction --quiet < sql/05_roles.sql
-else
-  sed '/^CREATE ROLE /d' sql/05_roles.sql | psql_supabase --single-transaction --quiet
-fi
+# à l'autre : on crée seulement ceux qui manquent (role_auth est arrivé après
+# les autres), puis on rejoue le fichier sans ses lignes CREATE ROLE.
+psql_supabase -X --quiet <<'EOSQL'
+SELECT format('CREATE ROLE %I NOLOGIN', r)
+  FROM unnest(ARRAY['role_reception', 'role_direction', 'role_menage', 'role_auth']) AS r
+ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) \gexec
+EOSQL
+sed '/^CREATE ROLE /d' sql/05_roles.sql | psql_supabase --single-transaction --quiet
 
 # Les variables psql (:'pwd') ne sont pas remplacées dans un bloc DO $$,
 # d'où le SELECT format(...) suivi de \gexec, qui exécute la requête générée.
@@ -61,7 +63,8 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hotel_api') \gexec
 SELECT format('ALTER ROLE hotel_api PASSWORD %L', :'pwd') \gexec
 GRANT USAGE ON SCHEMA public TO hotel_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO hotel_api;
-GRANT role_reception, role_direction, role_menage TO hotel_api WITH INHERIT FALSE, SET TRUE;
+REVOKE ALL ON compte FROM hotel_api;
+GRANT role_reception, role_direction, role_menage, role_auth TO hotel_api WITH INHERIT FALSE, SET TRUE;
 
 -- Supabase expose le schéma public sur Internet (API REST avec la clé
 -- « anon », visible dans le navigateur). Sans ces REVOKE, n'importe qui
@@ -78,6 +81,7 @@ UNION ALL SELECT 'hotel', count(*) FROM hotel
 UNION ALL SELECT 'employe', count(*) FROM employe
 UNION ALL SELECT 'chambre', count(*) FROM chambre
 UNION ALL SELECT 'client', count(*) FROM client
+UNION ALL SELECT 'compte', count(*) FROM compte
 UNION ALL SELECT 'sejour', count(*) FROM sejour
 UNION ALL SELECT 'prestation', count(*) FROM prestation
 UNION ALL SELECT 'consommer', count(*) FROM consommer

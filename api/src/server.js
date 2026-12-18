@@ -8,8 +8,11 @@ import routesReservations from './routes/reservations.js';
 import routesReception from './routes/reception.js';
 import routesDirection from './routes/direction.js';
 import routesMenage from './routes/menage.js';
-import { traduireErreur } from './erreurs.js';
 import routesAvis from './routes/avis.js';
+import routesAuth from './routes/auth.js';
+import routesComptes from './routes/comptes.js';
+import { exigerProfil } from './auth/exigerProfil.js';
+import { traduireErreur } from './erreurs.js';
 
 const app = express();
 app.use(express.json());
@@ -19,10 +22,17 @@ app.use('/api/hotels', routesHotels);
 app.use('/api/categories', routesCategories);
 app.use('/api/prestations', routesPrestations);
 app.use('/api/reservations', routesReservations);
-app.use('/api/reception', routesReception);
-app.use('/api/direction', routesDirection);
-app.use('/api/menage', routesMenage);
 app.use('/api/avis', routesAvis);
+app.use('/api/auth', routesAuth);
+
+// Routes du personnel : connexion obligatoire (cf. auth/exigerProfil.js).
+// La direction a aussi accès aux écrans de la réception et du ménage.
+// Le profil choisit QUI peut appeler la route ; le rôle SQL de la route
+// (SET ROLE) limite ensuite CE QUE la requête peut faire dans la base.
+app.use('/api/reception', exigerProfil('reception', 'direction'), routesReception);
+app.use('/api/direction/comptes', exigerProfil('direction'), routesComptes);
+app.use('/api/direction', exigerProfil('direction'), routesDirection);
+app.use('/api/menage', exigerProfil('menage', 'direction'), routesMenage);
 
 // Gestionnaire d'erreurs : Express 5 y envoie automatiquement les erreurs des
 // routes async. Les erreurs prévues gardent leur message ; pour les autres, le

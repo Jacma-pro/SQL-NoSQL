@@ -19,6 +19,13 @@ const ERREURS_MYSQL = {
   1264: '22003', // nombre trop grand
 };
 
+// Contraintes UNIQUE dont on sait expliquer le refus à l'utilisateur.
+const MESSAGES_UNIQUE = {
+  uq_client_email: 'Un client utilise déjà cette adresse e-mail',
+  uq_compte_identifiant: 'Cet identifiant est déjà pris',
+  uq_compte_employe: 'Cet employé a déjà un compte',
+};
+
 /**
  * Traduit une erreur en { statut, message }.
  * Les codes à 5 caractères sont ceux de PostgreSQL (SQLSTATE) ; une erreur
@@ -31,7 +38,7 @@ export function traduireErreur(err) {
   if (err.errno in ERREURS_MYSQL) {
     code = ERREURS_MYSQL[err.errno];
     // MySQL ne donne pas le nom de la contrainte à part : il est dans le message.
-    if (err.message.includes('uq_client_email')) constraint = 'uq_client_email';
+    constraint = Object.keys(MESSAGES_UNIQUE).find((nom) => err.message.includes(nom));
   }
 
   switch (code) {
@@ -40,12 +47,7 @@ export function traduireErreur(err) {
     case 'P0001':
       return { statut: 409, message: err.message };
     case '23505': // UNIQUE
-      return {
-        statut: 409,
-        message: constraint === 'uq_client_email'
-          ? 'Un client utilise déjà cette adresse e-mail'
-          : 'Cette donnée existe déjà',
-      };
+      return { statut: 409, message: MESSAGES_UNIQUE[constraint] ?? 'Cette donnée existe déjà' };
     case '23503': // FOREIGN KEY
       return { statut: 400, message: 'Un élément indiqué n’existe pas' };
     case '23514': // CHECK

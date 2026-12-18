@@ -1139,3 +1139,51 @@
     a { color: $info-texte; }
   }
 }
+
+// --- Connexion du personnel ---------------------------------------------------
+.connexion {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: $fond;
+
+  &__carte {
+    width: min(380px, 100%);
+    background: $blanc;
+  }
+}
+
+// --- Comptes du personnel (direction) ----------------------------------------
+.tableau-comptes {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  text-align: left;
+  font: 400 12px/1.5 $police;
+
+  th {
+    height: 43px;
+    padding: 0 6px;
+    background: $fond;
+    font: 600 10px/normal $police;
+    color: $encre-attenuee;
+  }
+
+  td {
+    height: 60px;
+    padding: 10px 6px;
+    border-bottom: 1px solid $bordure;
+    vertical-align: middle;
+  }
+
+  th:first-child,
+  td:first-child { padding-left: 16px; }
+
+  &__secondaire {
+    font-size: 10px;
+    color: $encre-attenuee;
+  }
+
+  &__identifiant { font-family: $police-mono; }
+}

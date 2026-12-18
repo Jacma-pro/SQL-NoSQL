@@ -1,9 +1,7 @@
 // Routes de la réception, toutes exécutées avec les droits de role_reception.
 // (tableau de bord, séjours, paiements, consommations, clients)
 //
-// ⚠ Comme prévu dans projet.md, il n'y a pas de comptes : le profil est choisi
-// dans l'appli. Le rôle SQL limite ce que fait chaque écran, mais rien
-// n'empêche encore d'appeler ces routes directement.
+// Réservées aux comptes réception et direction (exigerProfil, dans server.js).
 import { Router } from 'express';
 import { SGBD, avecRole, dialecte } from '../db.js';
 import { ErreurApi } from '../erreurs.js';

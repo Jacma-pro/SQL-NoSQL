@@ -13,6 +13,8 @@ import Sejours from './reception/Sejours.jsx';
 import FicheClient from './reception/FicheClient.jsx';
 import Reserver from './reception/Reserver.jsx';
 import Direction from './reception/Direction.jsx';
+import Comptes from './reception/Comptes.jsx';
+import Connexion from './reception/Connexion.jsx';
 import './styles/main.scss';
 
 // Plan des écrans. Chaque interface a sa mise en page (route parente) :
@@ -30,6 +32,9 @@ createRoot(document.getElementById('root')).render(
           <Route path="*" element={<PageIntrouvable />} />
         </Route>
 
+        {/* Connexion du personnel : hors des deux mises en page. */}
+        <Route path="/connexion" element={<Connexion />} />
+
         <Route path="/reception" element={<MiseEnPageReception />}>
           <Route index element={<TableauDeBord />} />
           <Route path="reserver" element={<Reserver />} />
@@ -37,6 +42,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="clients" element={<FicheClient />} />
           <Route path="clients/:idClient" element={<FicheClient />} />
           <Route path="direction" element={<Direction />} />
+          <Route path="comptes" element={<Comptes />} />
           <Route path="*" element={<PageIntrouvable />} />
         </Route>
       </Routes>

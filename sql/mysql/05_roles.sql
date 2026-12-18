@@ -25,7 +25,7 @@
 -- scripts/migrer_vers_mysql.sh, parce que son mot de passe vient du .env.
 -- =============================================================================
 
-CREATE ROLE role_reception, role_direction, role_menage, role_public;
+CREATE ROLE role_reception, role_direction, role_menage, role_public, role_auth;
 
 
 -- -----------------------------------------------------------------------------
@@ -63,7 +63,23 @@ GRANT EXECUTE ON PROCEDURE hotel.check_out         TO role_reception;
 -- 2. DIRECTION : lecture de tout, aucune écriture
 -- -----------------------------------------------------------------------------
 
-GRANT SELECT ON hotel.* TO role_direction;
+-- PG -> MySQL : en PostgreSQL, « toutes les tables » puis REVOKE sur compte.
+-- MySQL ne sait pas retirer une table d'un GRANT … ON hotel.* : on liste donc
+-- les tables et les vues, toutes sauf compte (réservée à role_auth, partie 5).
+GRANT SELECT ON hotel.hotel                  TO role_direction;
+GRANT SELECT ON hotel.categorie              TO role_direction;
+GRANT SELECT ON hotel.chambre                TO role_direction;
+GRANT SELECT ON hotel.client                 TO role_direction;
+GRANT SELECT ON hotel.employe                TO role_direction;
+GRANT SELECT ON hotel.sejour                 TO role_direction;
+GRANT SELECT ON hotel.consommer              TO role_direction;
+GRANT SELECT ON hotel.paiement               TO role_direction;
+GRANT SELECT ON hotel.prestation             TO role_direction;
+GRANT SELECT ON hotel.intervention           TO role_direction;
+GRANT SELECT ON hotel.v_facture_sejour       TO role_direction;
+GRANT SELECT ON hotel.v_chambres_disponibles TO role_direction;
+GRANT SELECT ON hotel.v_occupation_du_jour   TO role_direction;
+GRANT SELECT ON hotel.v_ca_par_categorie     TO role_direction;
 GRANT EXECUTE ON FUNCTION  hotel.montant_sejour    TO role_direction;
 GRANT EXECUTE ON FUNCTION  hotel.chambre_est_libre TO role_direction;
 GRANT EXECUTE ON PROCEDURE hotel.chambres_libres   TO role_direction;
@@ -96,6 +112,17 @@ GRANT EXECUTE ON PROCEDURE hotel.terminer_intervention TO role_menage;
 GRANT SELECT ON hotel.categorie  TO role_public;
 GRANT SELECT ON hotel.prestation TO role_public;
 GRANT SELECT ON hotel.chambre    TO role_public;
+
+
+-- -----------------------------------------------------------------------------
+-- 5. AUTHENTIFICATION (connexion du personnel, gestion des comptes)
+-- -----------------------------------------------------------------------------
+-- Même rôle qu'en PostgreSQL : le seul qui lit les empreintes des mots de passe.
+
+GRANT SELECT, INSERT ON hotel.compte TO role_auth;
+GRANT UPDATE (mot_de_passe, profil, actif) ON hotel.compte TO role_auth;
+GRANT SELECT (id_employe, nom, prenom, poste, id_hotel) ON hotel.employe TO role_auth;
+GRANT SELECT (id_hotel, nom) ON hotel.hotel TO role_auth;
 
 
 -- =============================================================================

@@ -59,6 +59,8 @@ services:
       MONGO_DATABASE: hotel
       MONGO_USER: hotel_api
       MONGO_PASSWORD: ${HOTEL_API_PASSWORD}
+      # Clé qui signe les jetons de connexion (api/src/auth/jeton.js).
+      JWT_SECRET: ${JWT_SECRET:?à définir dans .env (32 caractères au moins)}
     volumes:
       - ./api:/app
       - /app/node_modules # node_modules reste dans le conteneur (versions Linux)

@@ -1,13 +1,27 @@
 // Accès à l'API, partagé par le site public et la réception :
 // les deux interfaces lisent les mêmes routes, donc les mêmes données.
 import { useCallback, useEffect, useState } from 'react';
+import { lireSession, oublierSession } from './session.js';
 
 /**
  * Appelle une route de l'API et renvoie le champ `data` de la réponse.
  * Lève une erreur avec le message renvoyé par l'API si la requête échoue.
+ *
+ * Si quelqu'un est connecté, son jeton part dans l'en-tête Authorization :
+ * les routes du personnel le demandent, les routes publiques l'ignorent.
  */
-export async function appelerApi(url, options) {
-  const reponse = await fetch(url, options);
+export async function appelerApi(url, options = {}) {
+  const jeton = lireSession()?.jeton;
+  const reponse = await fetch(url, {
+    ...options,
+    headers: { ...options.headers, ...(jeton && { Authorization: `Bearer ${jeton}` }) },
+  });
+  // 401 : jeton expiré ou compte désactivé. On repart sur la page de connexion
+  // (sauf pour la connexion elle-même : un mot de passe faux renvoie aussi 401).
+  if (reponse.status === 401 && jeton && !url.startsWith('/api/auth/connexion')) {
+    oublierSession();
+    window.location.assign('/connexion?expiree=1');
+  }
   // Réponse sans JSON : l'API est arrêtée, c'est le proxy qui a répondu.
   const corps = await reponse.json().catch(() => null);
   if (!reponse.ok || !corps) {
