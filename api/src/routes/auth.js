@@ -4,7 +4,6 @@
 import { Router } from 'express';
 import { ErreurApi } from '../erreurs.js';
 import { enAuth, enForme, lireParIdentifiant } from '../auth/comptes.js';
-import { noterConnexion } from '../auth/copieMongo.js';
 import { exigerProfil } from '../auth/exigerProfil.js';
 import { creerJeton } from '../auth/jeton.js';
 import { EMPREINTE_FACTICE, verifier } from '../auth/motDePasse.js';
@@ -45,10 +44,8 @@ router.post('/connexion', async (req, res) => {
   }
   // Même identifiant quelle que soit la casse (MySQL l'ignore, PostgreSQL non).
   const identifiant = saisi.trim().toLowerCase().slice(0, 50);
-  const { ip } = req;
 
   if (estBloque(identifiant)) {
-    await noterConnexion({ identifiant, reussie: false, motif: 'bloque', ip });
     throw new ErreurApi(429, 'Trop d’essais : réessayez dans 15 minutes');
   }
 
@@ -56,21 +53,14 @@ router.post('/connexion', async (req, res) => {
   // Toujours un calcul scrypt, même pour un identifiant inconnu (cf. motDePasse.js).
   const motDePasseJuste = await verifier(motDePasse, ligne?.mot_de_passe ?? EMPREINTE_FACTICE);
 
-  let motif = null;
-  if (!ligne) motif = 'inconnu';
-  else if (!motDePasseJuste) motif = 'mot_de_passe';
-  else if (!ligne.actif) motif = 'desactive';
-
-  const compte = ligne ? enForme(ligne) : null;
-  await noterConnexion({ identifiant, compte, reussie: !motif, motif, ip });
-
-  if (motif) {
+  if (!ligne || !motDePasseJuste || !ligne.actif) {
     noterEchec(identifiant);
     // Le même message dans tous les cas : on ne dit pas si l'identifiant existe.
     throw new ErreurApi(401, 'Identifiant ou mot de passe incorrect');
   }
 
   echecs.delete(identifiant);
+  const compte = enForme(ligne);
   res.json({ data: { jeton: creerJeton(compte.id_compte), compte } });
 });
 

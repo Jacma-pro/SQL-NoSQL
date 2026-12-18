@@ -4,8 +4,8 @@ import { avecRole } from '../db.js';
 
 export const enAuth = (travail) => avecRole('role_auth', travail);
 
-// Un compte avec son employé et son hôtel : de quoi répondre au front et
-// remplir le document MongoDB, sans jamais les salaires.
+// Un compte avec son employé et son hôtel : de quoi répondre au front, sans
+// jamais les salaires.
 const SQL_COMPTE = `
   SELECT c.id_compte, c.identifiant, c.mot_de_passe, c.profil, c.actif,
          e.id_employe, e.nom, e.prenom, e.poste,

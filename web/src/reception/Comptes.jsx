@@ -1,7 +1,4 @@
 // Écran « Comptes » (direction) : comptes du personnel, création, activation.
-//
-// Chaque modification est écrite dans la base SQL, puis recopiée dans MongoDB
-// (collection utilisateurs). L'API dit si la copie a réussi : copie_mongo.
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import Badge from '../composants/Badge.jsx';
@@ -10,11 +7,6 @@ import { envoyerApi, useApi } from '../api.js';
 import { lireSession } from '../session.js';
 
 const PROFILS = { reception: 'Réception', direction: 'Direction', menage: 'Ménage' };
-
-/** Message après une écriture, qui dit aussi si MongoDB a suivi. */
-function compteRendu(texte, copieMongo) {
-  return copieMongo ? `${texte} Copie MongoDB à jour.` : `${texte} ⚠ Copie MongoDB en retard : rattrapée au prochain démarrage de l’API.`;
-}
 
 function NouveauCompte({ employes, onCree }) {
   const { notifier } = useOutletContext();
@@ -26,8 +18,8 @@ function NouveauCompte({ employes, onCree }) {
     e.preventDefault();
     setErreur(null);
     try {
-      const { compte, copie_mongo: copie } = await envoyerApi('/api/direction/comptes', champs);
-      notifier(copie ? 'succes' : 'erreur', compteRendu(`Compte « ${compte.identifiant} » créé.`, copie));
+      const { compte } = await envoyerApi('/api/direction/comptes', champs);
+      notifier('succes', `Compte « ${compte.identifiant} » créé.`);
       setChamps({ id_employe: '', identifiant: '', mot_de_passe: '', profil: 'reception' });
       onCree();
     } catch (err) {
@@ -85,8 +77,8 @@ export default function Comptes() {
 
   async function basculer(compte) {
     try {
-      const { copie_mongo: copie } = await envoyerApi(`/api/direction/comptes/${compte.id_compte}`, { actif: !compte.actif }, 'PATCH');
-      notifier(copie ? 'succes' : 'erreur', compteRendu(`Compte « ${compte.identifiant} » ${compte.actif ? 'désactivé' : 'réactivé'}.`, copie));
+      await envoyerApi(`/api/direction/comptes/${compte.id_compte}`, { actif: !compte.actif }, 'PATCH');
+      notifier('succes', `Compte « ${compte.identifiant} » ${compte.actif ? 'désactivé' : 'réactivé'}.`);
     } catch (err) {
       notifier('erreur', err.message);
     }

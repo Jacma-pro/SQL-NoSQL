@@ -12,7 +12,6 @@ import routesAvis from './routes/avis.js';
 import routesAuth from './routes/auth.js';
 import routesComptes from './routes/comptes.js';
 import { exigerProfil } from './auth/exigerProfil.js';
-import { copierTousLesComptes } from './auth/copieMongo.js';
 import { traduireErreur } from './erreurs.js';
 
 const app = express();
@@ -47,7 +46,4 @@ app.use((err, req, res, next) => {
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   console.log(`API à l'écoute sur le port ${port}`);
-  // Rattrape les copies MongoDB manquées (MongoDB arrêté pendant une création
-  // de compte, par exemple). Ne bloque pas le démarrage.
-  copierTousLesComptes();
 });

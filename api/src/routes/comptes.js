@@ -3,14 +3,11 @@
 //   POST  /api/direction/comptes      { id_employe, identifiant, mot_de_passe, profil }
 //   PATCH /api/direction/comptes/:id  { mot_de_passe?, profil?, actif? }
 //
-// Chaque écriture se fait d'abord dans la base SQL (source de vérité), puis le
-// compte est recopié dans MongoDB (copieMongo.js). La réponse dit si la copie
-// a réussi : `copie_mongo`.
+// Les comptes sont dans la base SQL, lus et écrits avec role_auth.
 import { Router } from 'express';
 import { dialecte } from '../db.js';
 import { ErreurApi } from '../erreurs.js';
 import { enAuth, lireParId, lireTous } from '../auth/comptes.js';
-import { copierCompte } from '../auth/copieMongo.js';
 import { hacher } from '../auth/motDePasse.js';
 import { lireChoix, lireEntier } from '../validation.js';
 
@@ -64,8 +61,7 @@ router.post('/', async (req, res) => {
     return lireParId(q, id);
   });
 
-  const copie = await copierCompte(compte);
-  res.status(201).json({ data: { compte, copie_mongo: copie } });
+  res.status(201).json({ data: { compte } });
 });
 
 router.patch('/:id', async (req, res) => {
@@ -105,8 +101,7 @@ router.patch('/:id', async (req, res) => {
     return relu;
   });
 
-  const copie = await copierCompte(compte);
-  res.json({ data: { compte, copie_mongo: copie } });
+  res.json({ data: { compte } });
 });
 
 export default router;

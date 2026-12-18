@@ -38,7 +38,6 @@ Installation : `JWT_SECRET` dans le `.env` (voir `.env.example`), puis recréer 
 POST /api/auth/connexion { identifiant, mot_de_passe }
   → role_auth lit le compte dans la base SQL
   → scrypt compare le mot de passe à l'empreinte
-  → la tentative est notée dans MongoDB (connexions)
   ← { jeton, compte }
 
 GET /api/reception/...   Authorization: Bearer <jeton>
@@ -53,7 +52,6 @@ GET /api/reception/...   Authorization: Bearer <jeton>
 | `api/src/auth/motDePasse.js` | Hachage scrypt avec sel |
 | `api/src/auth/jeton.js` | Création et vérification des JWT |
 | `api/src/auth/exigerProfil.js` | Le middleware qui protège les routes |
-| `api/src/auth/copieMongo.js` | Copie des comptes dans MongoDB, historique des connexions |
 | `api/src/routes/auth.js` | Connexion, limite des essais |
 | `api/src/routes/comptes.js` | Création, désactivation, changement de profil |
 | `web/src/session.js`, `reception/Connexion.jsx`, `reception/Comptes.jsx` | Le front |
@@ -72,19 +70,6 @@ GET /api/reception/...   Authorization: Bearer <jeton>
 **Force brute.** Après 5 mots de passe faux sur un identifiant, refus pendant 15 minutes (429).
 
 **401 ou 403.** 401 : « je ne sais pas qui tu es » (pas de jeton, jeton faux, compte désactivé). 403 : « je sais qui tu es, et c'est non » (un compte ménage sur `/api/direction`).
-
-## La même donnée dans deux bases
-
-| | Base SQL (`compte`) | MongoDB (`utilisateurs`) |
-|---|---|---|
-| Rôle | **source de vérité** : la connexion se vérifie ici | copie, pour la lecture |
-| Forme | une ligne, l'employé est une clé étrangère | un document, l'employé et son hôtel **dedans** |
-| Mot de passe | l'empreinte | **jamais**, même hachée |
-| Garantie | clé étrangère, `UNIQUE`, `CHECK` | règles `$jsonSchema` |
-
-Chaque création ou modification écrit d'abord dans la base SQL, puis recopie le compte dans MongoDB (*upsert* : mise à jour s'il existe, création sinon). Si MongoDB est arrêté, le compte est quand même créé, et la réponse dit `copie_mongo: false`. La copie est rattrapée au prochain démarrage de l'API, qui recopie tous les comptes : c'est la **cohérence à terme** de BASE (testé).
-
-La collection `connexions` garde chaque tentative : `{ identifiant, id_compte, profil, reussie, motif, ip, le }`. `motif` vaut `inconnu`, `mot_de_passe`, `desactive` ou `bloque`. `id_compte` et `profil` sont `null` si l'identifiant n'existe pas.
 
 ## Limites connues
 
