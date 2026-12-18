@@ -7,4 +7,11 @@ const client = new MongoClient(`mongodb://${process.env.MONGO_HOST}:27017`, {
   serverSelectionTimeoutMS: 3000, // si MongoDB est arrêté, erreur après 3 secondes
 });
 
-export const avis = client.db(process.env.MONGO_DATABASE).collection('avis');
+const base = client.db(process.env.MONGO_DATABASE);
+
+export const avis = base.collection('avis');
+// Copie des comptes du personnel (la source de vérité reste la base SQL) et
+// historique des tentatives de connexion. Collections créées par
+// docker/mongo/30_utilisateurs.js et 40_connexions.js.
+export const utilisateurs = base.collection('utilisateurs');
+export const connexions = base.collection('connexions');

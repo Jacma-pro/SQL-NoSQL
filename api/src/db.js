@@ -17,7 +17,8 @@ const base = SGBD === 'mysql' ? mysql : postgres;
 // Rôles créés par sql/05_roles.sql (et sql/mysql/05_roles.sql). Cette liste
 // fermée est la seule source du nom injecté dans SET ROLE, qui n'accepte pas
 // de paramètre.
-const ROLES = ['role_reception', 'role_direction', 'role_menage'];
+// role_auth : connexion et gestion des comptes (api/src/auth/).
+const ROLES = ['role_reception', 'role_direction', 'role_menage', 'role_auth'];
 
 /**
  * Exécute une requête PARAMÉTRÉE et renvoie { rows, nb, sql } :
