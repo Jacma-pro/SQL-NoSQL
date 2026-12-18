@@ -54,11 +54,6 @@ services:
       MYSQL_USER: hotel_api
       MYSQL_PASSWORD: ${HOTEL_API_PASSWORD}
       PORT: 3000
-      # Connexion MongoDB (api/src/mongo.js), utilisateur limité lui aussi.
-      MONGO_HOST: mongo
-      MONGO_DATABASE: hotel
-      MONGO_USER: hotel_api
-      MONGO_PASSWORD: ${HOTEL_API_PASSWORD}
       # Clé qui signe les jetons de connexion (api/src/auth/jeton.js).
       JWT_SECRET: ${JWT_SECRET:?à définir dans .env (32 caractères au moins)}
     volumes:
@@ -69,10 +64,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      # Lancé avec l'API, mais sans attendre qu'il soit prêt : si MongoDB ne
-      # répond pas, l'API démarre quand même et seule /api/avis échoue.
-      mongo:
-        condition: service_started
 
   # --- Front React (Vite) ------------------------------------------------------
   web:
@@ -110,7 +101,8 @@ services:
       interval: 3s
       retries: 30
 
-  # --- MongoDB : avis clients --------------------------------------------------
+  # --- MongoDB : base de démonstration NoSQL (docs/mongodb.md) -----------------
+  # Indépendante de l'application : l'API ne s'en sert pas.
   mongo:
     image: mongo:8
     environment:
@@ -124,6 +116,9 @@ services:
       #   docker compose rm -sf mongo && docker volume rm <projet>_mongodata  (nom exact : docker volume ls)
       - ./docker/mongo/10_user_api.js:/docker-entrypoint-initdb.d/10_user_api.js:ro
       - ./docker/mongo/20_avis.js:/docker-entrypoint-initdb.d/20_avis.js:ro
+      - ./docker/mongo/30_utilisateur.js:/docker-entrypoint-initdb.d/30_utilisateur.js:ro
+      - ./docker/mongo/40_connexion.js:/docker-entrypoint-initdb.d/40_connexion.js:ro
+      - ./docker/mongo/50_hotel.js:/docker-entrypoint-initdb.d/50_hotel.js:ro
       - mongodata:/data/db
     ports:
       - "127.0.0.1:27018:27017" # 27018 côté machine pour ne pas gêner un MongoDB déjà installé

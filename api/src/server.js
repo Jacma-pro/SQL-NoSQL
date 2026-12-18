@@ -8,7 +8,6 @@ import routesReservations from './routes/reservations.js';
 import routesReception from './routes/reception.js';
 import routesDirection from './routes/direction.js';
 import routesMenage from './routes/menage.js';
-import routesAvis from './routes/avis.js';
 import routesAuth from './routes/auth.js';
 import routesComptes from './routes/comptes.js';
 import { exigerProfil } from './auth/exigerProfil.js';
@@ -22,7 +21,6 @@ app.use('/api/hotels', routesHotels);
 app.use('/api/categories', routesCategories);
 app.use('/api/prestations', routesPrestations);
 app.use('/api/reservations', routesReservations);
-app.use('/api/avis', routesAvis);
 app.use('/api/auth', routesAuth);
 
 // Routes du personnel : connexion obligatoire (cf. auth/exigerProfil.js).

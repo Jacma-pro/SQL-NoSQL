@@ -24,7 +24,7 @@ Installation : `JWT_SECRET` dans le `.env` (voir `.env.example`), puis recréer 
 
 | Routes | Profils | Rôle SQL utilisé ensuite |
 |---|---|---|
-| `/api/hotels`, `/api/reservations`, `/api/avis`… (site public) | tout le monde | — |
+| `/api/hotels`, `/api/reservations`… (site public) | tout le monde | — |
 | `/api/reception` | reception, direction | `role_reception` |
 | `/api/direction` | direction | `role_direction` |
 | `/api/direction/comptes` | direction | `role_auth` |
