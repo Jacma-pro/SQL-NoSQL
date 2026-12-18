@@ -43,8 +43,9 @@ my() {
 }
 
 # Tables et colonnes, dans un ordre quelconque : les clés étrangères sont
-# désactivées pendant l'import. Les colonnes TIMESTAMPTZ sont converties en
-# texte UTC sans fuseau, seul format accepté par une colonne DATETIME.
+# désactivées pendant l'import. Les colonnes TIMESTAMPTZ (@) sont converties en
+# texte UTC sans fuseau, seul format accepté par une colonne DATETIME ; les
+# BOOLEAN (%) en 1 ou 0.
 TABLES="
 categorie|id_categorie, libelle, description, tarif_nuit
 client|id_client, nom, prenom, email, telephone, @supprime_le
@@ -56,6 +57,7 @@ sejour|id_sejour, id_client, numero_chambre, date_debut, date_fin, statut
 consommer|id_sejour, id_prestation, date_conso, quantite
 paiement|id_paiement, id_sejour, montant, mode, @date_paiement
 intervention|id_intervention, numero_chambre, id_employe, type, date_intervention, statut
+compte|id_compte, id_employe, identifiant, mot_de_passe, profil, %actif, @cree_le
 "
 
 echo "1/6 Base MySQL vide et tables"
@@ -63,7 +65,7 @@ my <<'EOSQL'
 DROP DATABASE IF EXISTS hotel;
 CREATE DATABASE hotel CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 DROP USER IF EXISTS hotel_api;
-DROP ROLE IF EXISTS role_reception, role_direction, role_menage, role_public;
+DROP ROLE IF EXISTS role_reception, role_direction, role_menage, role_public, role_auth;
 EOSQL
 my hotel < sql/mysql/01_schema.sql
 
@@ -72,9 +74,11 @@ dossier="sauvegardes/migration_mysql"
 mkdir -p "$dossier"
 echo "$TABLES" | while IFS='|' read -r table colonnes; do
   [ -n "$table" ] || continue
-  # « @col » = colonne TIMESTAMPTZ à convertir.
+  # « @col » = colonne TIMESTAMPTZ à convertir ; « %col » = BOOLEAN, exporté
+  # par PostgreSQL en t/f, que MySQL refuse : on l'écrit 1 ou 0.
   select=$(echo "$colonnes" | sed -E \
-    "s/@([a-z_]+)/to_char(\1 AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS \1/g")
+    -e "s/@([a-z_]+)/to_char(\1 AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS \1/g" \
+    -e "s/%([a-z_]+)/CAST(\1 AS INT) AS \1/g")
   # NULL 'NULL' : un NULL est écrit NULL sans guillemets ; un texte valant
   # « NULL » serait, lui, entre guillemets. MySQL fait la même distinction.
   # < /dev/null : sinon docker exec -i lirait la liste des tables de la
@@ -98,7 +102,7 @@ done
       CHARACTER SET utf8mb4
       FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY ''
       LINES TERMINATED BY '\\n' IGNORE 1 LINES
-      ($(echo "$colonnes" | tr -d '@'));"
+      ($(echo "$colonnes" | tr -d '@%'));"
   done
   echo "SET FOREIGN_KEY_CHECKS = 1;"
 } | my hotel
@@ -116,7 +120,7 @@ mdp=$(printf '%s' "$HOTEL_API_PASSWORD" | sed -e 's/\\/\\\\/g' -e "s/'/''/g")
 my hotel <<EOSQL
 CREATE USER hotel_api IDENTIFIED BY '$mdp';
 -- Rôles métier : actifs seulement après SET ROLE, comme en PostgreSQL.
-GRANT role_reception, role_direction, role_menage, role_public TO hotel_api;
+GRANT role_reception, role_direction, role_menage, role_public, role_auth TO hotel_api;
 -- role_public est actif dès la connexion (lectures du site public), et
 -- remplacé par le rôle métier lors d'un SET ROLE.
 SET DEFAULT ROLE role_public TO hotel_api;
@@ -136,6 +140,7 @@ UNION ALL SELECT 'prestation', CAST(COUNT(*) AS DECIMAL(12,2)) FROM prestation
 UNION ALL SELECT 'consommer', CAST(COUNT(*) AS DECIMAL(12,2)) FROM consommer
 UNION ALL SELECT 'paiement', CAST(COUNT(*) AS DECIMAL(12,2)) FROM paiement
 UNION ALL SELECT 'intervention', CAST(COUNT(*) AS DECIMAL(12,2)) FROM intervention
+UNION ALL SELECT 'compte', CAST(COUNT(*) AS DECIMAL(12,2)) FROM compte
 UNION ALL SELECT 'total des paiements', CAST(SUM(montant) AS DECIMAL(12,2)) FROM paiement
 UNION ALL SELECT 'total des salaires', CAST(SUM(salaire) AS DECIMAL(12,2)) FROM employe;"
 pg -At -F ' ' -c "$requete" > "$dossier/verif_pg.txt"

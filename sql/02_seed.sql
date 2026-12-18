@@ -315,6 +315,27 @@ INSERT INTO intervention (id_intervention, numero_chambre, id_employe, type, dat
 
 
 -- -----------------------------------------------------------------------------
+-- 10 bis. COMPTES DU PERSONNEL
+-- -----------------------------------------------------------------------------
+-- Mot de passe de démonstration, le même pour tous : Hotel2026!
+-- Seule son empreinte scrypt est stockée (sel aléatoire différent par compte :
+-- deux comptes au même mot de passe n'ont pas la même empreinte).
+-- Pas de compte pour les agents de maintenance (7 et 11).
+-- -----------------------------------------------------------------------------
+
+INSERT INTO compte (id_compte, id_employe, identifiant, mot_de_passe, profil) VALUES
+  (1, 1, 'cmarchand', 'scrypt$23ca2fd8c8f6cb6fbbed3f99f185259e$61e77739f805a0ad109ccd0dadc6a5468e5e8da7eb69a9ca747824a0b157aec3575a10f329e8983041a6cac1a5b32124623538d8e0dde2a7a6bd5a4ec506ca47', 'direction'),
+  (2, 2, 'mdubois', 'scrypt$762104da628e68f3f2d5762336c95437$315c1f6ca76c01b2b9dc22c91c5b2a62cd96656696df9e852a22b9da874f68f12ae60d833a73b709918524ae7287dbdc00acfb46b9c4e0e836db5add027f24a3', 'reception'),
+  (3, 3, 'sperrin', 'scrypt$5d32d5701ebb59c0e55ad18cb03c9a1c$db21b5e12f48f45e1b62df601545c444bd87a9dc493b7f99c77c565be818a991d8da32cedaf19be49bd3252b8106ea05b2afe49d573e13d18ebf76b82aa17577', 'reception'),
+  (4, 4, 'lnguyen', 'scrypt$19c3dde96eedbdcf9090c8fa588e3e20$847d310c60c0e5114b1305699478b26de67160c7a44cac6ee1bee11c6533e53767830cab6228bfe0b108d620661d9a8bf84faf751e5c073e6134037ff0bc73ee', 'menage'),
+  (5, 5, 'alopez', 'scrypt$b3a1a2c0039e67ef4bf4d7af5352d41c$e5aecd36b14345b1ea3bf7c3668bd2d182319d3af453598249bf9747478ce2d9273a7e7c66a1131bd264e3c97e40c5f247618322414aa37f041e0406a28f13ff', 'menage'),
+  (6, 6, 'itraore', 'scrypt$6f647f17168c535dbe9a1283deea3008$f8ae4b1138ba8abc8f81f9a730f0ebb59c4f5edc43e3781dc1e6817a18520107b7b2537f4cc6520d73b656b6646aa0bd9c88622e17ae85fed157cd4e9710d957', 'menage'),
+  (7, 8, 'erossi', 'scrypt$4ba7fed5699e8a0a635d3838b4b1ef6a$fb776adcd28ce64b8e2e1ef854ee47f2e718d7b662b2078959fd0428191ca7f01befd700e3b7d1913d193f74051d02f4d7a795e5b1e107c262dfb076d95874ef', 'direction'),
+  (8, 9, 'hgarnier', 'scrypt$2a35e54cfae8420487812e666e20a23c$ed5279f163fbdf63790a68d31794f1ff757e36cf71c797089d8e8dcb0d323f8230aef455da6b53e5f76279ad97f0f1fa0cbd008d27fc3b7266cd7484e443925e', 'reception'),
+  (9, 10, 'lfaure', 'scrypt$d129a16c744066752d4516b7dbea24c0$e7bc89112620a811bb713a7656e15c69ebe9546baf5a594d6344feecfe9db5ecf312d44dd172088cb1a23ce476653a889855311bc639e684e2c9af6a55392c26', 'menage');
+
+
+-- -----------------------------------------------------------------------------
 -- 11. REMISE À NIVEAU DES SÉQUENCES
 -- -----------------------------------------------------------------------------
 -- Les id ont été écrits en dur ci-dessus. Le compteur IDENTITY de chaque table
@@ -339,7 +360,8 @@ BEGIN
     ['sejour',       'id_sejour'],
     ['prestation',   'id_prestation'],
     ['paiement',     'id_paiement'],
-    ['intervention', 'id_intervention']
+    ['intervention', 'id_intervention'],
+    ['compte',       'id_compte']
   ] LOOP
     nom_sequence := pg_get_serial_sequence(cle[1], cle[2]);
     IF nom_sequence IS NOT NULL THEN

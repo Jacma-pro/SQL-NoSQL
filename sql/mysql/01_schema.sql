@@ -173,6 +173,28 @@ CREATE TABLE intervention (
 );
 
 
+-- Comptes de connexion du personnel (réception, direction, ménage).
+-- Un employé a au plus un compte (UNIQUE id_employe). On ne stocke jamais le
+-- mot de passe, seulement son empreinte scrypt : « scrypt$sel$empreinte »
+-- (cf. api/src/auth/motDePasse.js).
+-- PostgreSQL est la source de vérité : MongoDB (collection utilisateurs) n'en
+-- garde qu'une copie, sans le mot de passe.
+CREATE TABLE compte (
+  id_compte INT AUTO_INCREMENT,
+  id_employe INT NOT NULL,
+  identifiant VARCHAR(50) NOT NULL,
+  mot_de_passe VARCHAR(255) NOT NULL,
+  profil VARCHAR(15) NOT NULL,
+  actif BOOLEAN NOT NULL DEFAULT TRUE,
+  cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- PG -> MySQL : TIMESTAMPTZ devient DATETIME (UTC)
+  CONSTRAINT pk_compte PRIMARY KEY (id_compte),
+  CONSTRAINT fk_compte_employe FOREIGN KEY (id_employe) REFERENCES employe(id_employe) ON DELETE RESTRICT,
+  CONSTRAINT uq_compte_employe UNIQUE (id_employe),
+  CONSTRAINT uq_compte_identifiant UNIQUE (identifiant),
+  CONSTRAINT chk_compte_profil CHECK (profil IN ('reception', 'direction', 'menage'))
+);
+
+
 -- -------------------------------------------------------------
 -- 6. Index
 -- -------------------------------------------------------------
