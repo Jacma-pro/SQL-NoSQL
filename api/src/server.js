@@ -9,6 +9,7 @@ import routesReception from './routes/reception.js';
 import routesDirection from './routes/direction.js';
 import routesMenage from './routes/menage.js';
 import { traduireErreur } from './erreurs.js';
+import routesAvis from './routes/avis.js';
 
 const app = express();
 app.use(express.json());
@@ -21,6 +22,7 @@ app.use('/api/reservations', routesReservations);
 app.use('/api/reception', routesReception);
 app.use('/api/direction', routesDirection);
 app.use('/api/menage', routesMenage);
+app.use('/api/avis', routesAvis);
 
 // Gestionnaire d'erreurs : Express 5 y envoie automatiquement les erreurs des
 // routes async. Les erreurs prévues gardent leur message ; pour les autres, le
