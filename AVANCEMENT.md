@@ -63,7 +63,7 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 | Trigger : refuser une réservation sur une chambre en maintenance | L'API passe par `chambres_libres()`, qui les écarte, mais un `INSERT` direct est accepté | Dorian | ✅ |
 | Fin de maintenance : chambre toujours « sale » et ménage créé automatiquement | Un ménage fait pendant les travaux laissait la chambre « propre » alors que les travaux ont pu la salir (remarque de Grégory sur la #7) | Dorian | ✅ |
 | Décider si les nuits de retard sont facturées | Aujourd'hui, seules les nuits prévues le sont | | ❓ |
-| Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12) | | ⬜ |
+| Démo `EXPLAIN` avec et sans index, sur un gros volume de séjours | Notion du cours : index (page 12). Côté MongoDB, c'est fait (Q10 de `docs/mongodb-requetes.md`) ; côté SQL, prévu dans la démo SQL (`docs/sql-requetes.md`) | | ⬜ |
 | Montrer les notions du PDF encore absentes : tables temporaires, insertion en masse (CSV), `TRUNCATE` | Points listés pages 10 à 12. Déjà présents : `CROSS JOIN` (`direction.js`) et `UNION ALL` (`restaurer_supabase.sh`) | | ⬜ |
 | Remboursement quand un client a trop payé (`reste_a_payer` négatif après un départ anticipé) | Facultatif | | ⬜ |
 
@@ -85,17 +85,17 @@ Les trois premières tâches viennent de la relecture de la #5 par Grégory, qui
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
-| Base MongoDB (conteneur Docker) | Partie NoSQL du module (`03 BD NoSQL.pdf`). Installation : `docs/mongodb.md` | Grégory | 🟡 PR #17 |
-| Collection `avis` (note, commentaire, tags, photos), avec route API et écran | Données à schéma libre. Lecture par l'API dans la PR #17 ; restent l'écran, l'ajout d'un avis et les photos | Grégory | 🟡 |
-| Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | Attend la base MongoDB | Dorian | ⬜ |
-| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable. Le cours donne la matière : ACID et BASE, théorème CAP, les 4 modèles NoSQL. Première version : `docs/comparatif-sql-nosql.md`, à relire à deux | les deux | 🟡 PR #17 |
+| Base MongoDB : démonstration indépendante de l'application | Partie NoSQL du module (`03 BD NoSQL.pdf`). Mêmes données que le seed SQL, `_id` en ObjectId, règles `$jsonSchema`, index unique, composé et TTL. L'API ne s'en sert plus. Installation : `docs/mongodb.md` ; requêtes Q1 à Q12 (comparées au SQL) et M1 à M6 : `docs/mongodb-requetes.md` | Grégory | 🟡 PR `feature/mongodb-autonome` |
+| Collection `avis` (note, commentaire, tags, réponse) | Données à schéma libre, dans la base de démo (requêtes M3 et M4). La route `/api/avis` est retirée : plus d'écran prévu | Grégory | 🟡 PR `feature/mongodb-autonome` |
+| Collection `journal` : chaque action de l'API (qui, quand, quelle requête, durée) | Supposait que l'API écrive dans MongoDB, qui est maintenant indépendant de l'application : à abandonner, ou à remplacer par des données de démo | Dorian | ❓ |
+| Comparatif SGBDR et NoSQL (ACID et BASE, schéma, jointures et documents imbriqués) | Livrable. Le cours donne la matière : ACID et BASE, théorème CAP, les 4 modèles NoSQL. Première version : `docs/comparatif-sql-nosql.md`, à relire à deux. ⚠️ À mettre à jour : il dit encore que l'application utilise MongoDB pour les avis | les deux | 🟡 |
 
 ### 6. Application mobile (ménage)
 
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
 | Appli Expo : liste des interventions et bouton « Chambre propre » | Fusionnée (PR #10). Reste à l'essayer sur un vrai téléphone | Grégory | 🟡 |
-| Signaler un incident sur une chambre, stocké dans MongoDB | Attend la base MongoDB (partie 5) | | ⬜ |
+| Signaler un incident sur une chambre, stocké dans MongoDB | Supposait que l'appli écrive dans MongoDB, qui est maintenant indépendant : à abandonner, ou à stocker dans PostgreSQL | | ❓ |
 
 ### 7. Migration vers MySQL
 
