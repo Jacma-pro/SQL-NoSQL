@@ -2,16 +2,20 @@
 // pour les terminer. L'API l'exécute avec role_menage, qui ne voit ni les
 // clients ni les séjours. Le trigger intervention_terminee met ensuite l'état
 // de la chambre à jour.
+//
+// Il faut d'abord se connecter (src/Connexion.js) : l'API refuse les routes
+// /api/menage sans jeton d'un compte ménage ou direction.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { appelerApi } from './src/api';
+import { appelerApi, definirJeton, quandSessionExpire } from './src/api';
 import CarteIntervention from './src/CarteIntervention';
 import Choix from './src/Choix';
+import Connexion from './src/Connexion';
 import { COULEURS } from './src/theme';
 
-function Ecran() {
+function Ecran({ compte, onDeconnexion }) {
   const [hotels, setHotels] = useState([]);
   const [idHotel, setIdHotel] = useState(null);
   const [idEmploye, setIdEmploye] = useState(null); // null = toute l'équipe
@@ -30,7 +34,9 @@ function Ecran() {
         const liste = await appelerApi('/api/hotels');
         if (numero !== demande.current) return;
         setHotels(liste);
-        setIdHotel(liste[0]?.id_hotel ?? null); // relance charger() pour cet hôtel
+        // Par défaut l'hôtel de l'employé connecté. Relance charger() pour cet hôtel.
+        const sien = liste.find((h) => h.id_hotel === compte.employe.hotel.id_hotel);
+        setIdHotel((sien ?? liste[0])?.id_hotel ?? null);
         return;
       }
       const liste = await appelerApi(`/api/menage/hotels/${idHotel}/interventions`);
@@ -38,7 +44,7 @@ function Ecran() {
     } catch (e) {
       if (numero === demande.current) setMessage({ erreur: true, texte: e.message });
     }
-  }, [idHotel]);
+  }, [idHotel, compte]);
 
   useEffect(() => { charger(); }, [charger]);
 
@@ -78,11 +84,16 @@ function Ecran() {
   const affichees = (interventions ?? []).filter((i) => idEmploye === null || i.id_employe === idEmploye);
 
   return (
-    <SafeAreaView style={styles.ecran}>
-      <StatusBar style="dark" />
+    <View style={styles.ecran}>
       <View style={styles.entete}>
         <Text style={styles.titre}>À faire</Text>
         <Text style={styles.compteur}>{interventions ? affichees.length : ''}</Text>
+      </View>
+      <View style={styles.session}>
+        <Text style={styles.sessionNom}>{compte.employe.prenom} {compte.employe.nom}</Text>
+        <Pressable onPress={onDeconnexion} accessibilityRole="button" hitSlop={10}>
+          <Text style={styles.sessionLien}>Se déconnecter</Text>
+        </Pressable>
       </View>
 
       <View style={styles.filtres}>
@@ -127,14 +138,41 @@ function Ecran() {
           ListEmptyComponent={<Text style={styles.vide}>Tout est fait.</Text>}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 export default function App() {
+  const [session, setSession] = useState(null); // { jeton, compte }
+  const [message, setMessage] = useState(null);
+
+  // Jeton refusé par l'API (expiré, compte désactivé) : retour à la connexion.
+  useEffect(() => {
+    quandSessionExpire(() => {
+      setSession(null);
+      setMessage('Session expirée : reconnectez-vous.');
+    });
+  }, []);
+
+  function connecter(nouvelle) {
+    definirJeton(nouvelle.jeton);
+    setMessage(null);
+    setSession(nouvelle);
+  }
+
+  function deconnecter() {
+    definirJeton(null);
+    setSession(null);
+  }
+
   return (
     <SafeAreaProvider>
-      <Ecran />
+      <SafeAreaView style={styles.ecran}>
+        <StatusBar style="dark" />
+        {session
+          ? <Ecran compte={session.compte} onDeconnexion={deconnecter} />
+          : <Connexion onConnecte={connecter} message={message} />}
+      </SafeAreaView>
     </SafeAreaProvider>
   );
 }
@@ -150,6 +188,9 @@ const styles = StyleSheet.create({
   },
   titre: { fontSize: 30, fontWeight: '700', color: COULEURS.encre },
   compteur: { fontSize: 22, fontWeight: '600', color: COULEURS.encreAttenuee },
+  session: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
+  sessionNom: { fontSize: 14, color: COULEURS.encreAttenuee },
+  sessionLien: { fontSize: 14, fontWeight: '600', color: COULEURS.primaire },
   filtres: { gap: 10, paddingBottom: 12 },
   message: { marginHorizontal: 20, marginBottom: 12, padding: 14, borderRadius: 10, backgroundColor: COULEURS.succesFond },
   messageErreur: { backgroundColor: COULEURS.dangerFond },
