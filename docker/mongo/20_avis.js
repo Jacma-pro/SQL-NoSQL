@@ -1,4 +1,4 @@
-// Collection « avis » : règles, index et données de test.
+// Collection « avis » : règles et index. Les données sont dans 50_hotel.js.
 
 // 1. Les champs obligatoires. Les autres (tags, reponse…) restent libres.
 db.createCollection("avis", {
@@ -6,8 +6,8 @@ db.createCollection("avis", {
     $jsonSchema: {
       required: ["id_sejour", "id_hotel", "auteur", "note", "commentaire", "cree_le"],
       properties: {
-        id_sejour: { bsonType: "int" },
-        id_hotel: { bsonType: "int" },
+        id_sejour: { bsonType: "objectId" }, // le séjour avisé (collection sejours)
+        id_hotel: { bsonType: "objectId" },  // son hôtel (collection hotels)
         auteur: { bsonType: "string" },
         note: { bsonType: "int", minimum: 1, maximum: 5 },
         commentaire: { bsonType: "string" },
@@ -21,32 +21,6 @@ db.createCollection("avis", {
 db.avis.createIndex({ id_sejour: 1 }, { unique: true });
 db.avis.createIndex({ id_hotel: 1, cree_le: -1 });
 
-// 3. Quatre avis de test.
-const ilYA = (jours) => new Date(Date.now() - jours * 24 * 60 * 60 * 1000);
-
-db.avis.insertMany([
-  {
-    id_sejour: 1, id_hotel: 1, auteur: "Camille L.", note: 4,
-    commentaire: "Chambre petite mais très propre.",
-    tags: ["propreté", "emplacement"],
-    cree_le: ilYA(35),
-  },
-  {
-    id_sejour: 3, id_hotel: 1, auteur: "Inès D.", note: 5,
-    commentaire: "Accueil parfait, nous reviendrons !",
-    tags: ["accueil", "petit-déjeuner"],
-    reponse: { auteur: "Claire, directrice", texte: "Merci Inès !" },
-    cree_le: ilYA(18),
-  },
-  {
-    id_sejour: 5, id_hotel: 1, auteur: "Thomas B.", note: 3,
-    commentaire: "Bon lit, mais la rue est bruyante.",
-    cree_le: ilYA(7),
-  },
-  {
-    id_sejour: 6, id_hotel: 2, auteur: "Anna K.", note: 5,
-    commentaire: "Très calme, avec une belle vue.",
-    tags: ["calme", "vue"],
-    cree_le: ilYA(16),
-  },
-]);
+// 3. Les quatre avis de test sont insérés à la fin de 50_hotel.js : ils
+//    citent un séjour et un hôtel par leur ObjectId, qui n'existent qu'une fois
+//    ces documents créés.
