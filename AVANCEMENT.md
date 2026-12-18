@@ -1,6 +1,6 @@
 # Avancement du projet « Hôtel »
 
-Mis à jour le **17/12/2026**. Le plan complet est dans [`projet.md`](projet.md) ; ce fichier dit seulement **où on en est** et **qui fait quoi**.
+Mis à jour le **18/12/2026**. Le plan complet est dans [`projet.md`](projet.md) ; ce fichier dit seulement **où on en est** et **qui fait quoi**.
 
 ## Comment s'en servir
 
@@ -48,8 +48,8 @@ L'évaluation est **individuelle** : chacun doit savoir expliquer **toutes** les
 | Tâche | Pourquoi | Qui | État |
 |---|---|---|---|
 | Rôle pour le site public, et retrait du `GRANT SELECT ON ALL TABLES` provisoire de `hotel_api` | Les routes publiques (`hotels.js`, `categories.js`, `prestations.js`) se connectent en `hotel_api`, qui peut tout lire, y compris les salaires et le chiffre d'affaires | | ⬜ |
-| Authentification par profil (réception, direction, ménage) : un mot de passe ou un jeton par profil, **vérifié par l'API** | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API. Choisir un profil dans l'interface ne suffit pas : on peut toujours appeler les routes directement | | ⬜ |
-| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (`04 Injection SQL.pdf`). Route vulnérable dans son propre fichier, désactivée par défaut | Dorian | 🟡 |
+| Authentification par profil (réception, direction, ménage) : un mot de passe ou un jeton par profil, **vérifié par l'API** | Les routes réception et direction, salaires compris, sont ouvertes à quiconque peut joindre l'API. Choisir un profil dans l'interface ne suffit pas : on peut toujours appeler les routes directement. Comptes dans PostgreSQL (source de vérité), copiés dans MongoDB (`utilisateurs`) avec l'historique des `connexions` | Grégory | 🟡 |
+| Démo d'injection SQL : une version vulnérable à côté de la version sécurisée | Notion du cours (`04 Injection SQL.pdf`). Route vulnérable dans son propre fichier, désactivée par défaut. Fusionnée (PR #15) : `docs/injection-sql.md` | Dorian | ✅ |
 | Passer la liste OWASP de base (XSS, validation des entrées, `.env`) | Notion du cours (page 4) | | ⬜ |
 
 ### 2. SQL

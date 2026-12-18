@@ -67,8 +67,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # Lancé avec l'API, mais sans attendre qu'il soit prêt : si MongoDB ne
+      # répond pas, l'API démarre quand même et seule /api/avis échoue.
       mongo:
-        condition: service_healthy
+        condition: service_started
 
   # --- Front React (Vite) ------------------------------------------------------
   web:
@@ -117,7 +119,7 @@ services:
     volumes:
       # Exécuté UNIQUEMENT au premier démarrage (quand le volume mongodata est vide).
       # Pour rejouer sans toucher à Postgres :
-      #   docker compose rm -sf mongo && docker volume rm hotel_mongodata
+      #   docker compose rm -sf mongo && docker volume rm <projet>_mongodata  (nom exact : docker volume ls)
       - ./docker/mongo/10_user_api.js:/docker-entrypoint-initdb.d/10_user_api.js:ro
       - ./docker/mongo/20_avis.js:/docker-entrypoint-initdb.d/20_avis.js:ro
       - mongodata:/data/db
